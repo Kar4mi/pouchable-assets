@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { Check, Crown, Palette as PaletteIcon, ShieldCheck, Sparkles, TrendingDown, X } from 'lucide-react-native';
+import { Check, Crown, Palette as PaletteIcon, ShieldCheck, Sparkles, TrendingDown, Users, X } from 'lucide-react-native';
 import {
   FEATURE_CONTEXT_COPY,
   PRO_PLANS,
@@ -40,6 +40,7 @@ const BENEFITS_ES = [
   { icon: PaletteIcon, title: 'Paletas por lata y sabor', sub: 'Paletas completas de 3 colores inspiradas en tu lata y sabor, modo OLED puro y más.' },
   { icon: TrendingDown, title: 'Plan de reducción guiado', sub: 'Baja tu dosis semanalmente de forma progresiva y automática.' },
   { icon: Sparkles, title: 'Disparadores y horas pico', sub: 'Detecta qué situaciones y franjas disparan tu consumo.' },
+  { icon: Users, title: 'Círculos sin límites', sub: 'Crea múltiples grupos de apoyo con hasta 12 amigos por círculo.' },
   { icon: ShieldCheck, title: 'Modo discreto + CSV y Backup', sub: 'Oculta marcas, exporta en CSV y restaura copias JSON.' },
 ];
 
@@ -48,6 +49,7 @@ const BENEFITS_EN = [
   { icon: PaletteIcon, title: '3-color can-inspired themes', sub: 'Full 3-color palettes inspired by your tin & flavor, pure OLED mode and more.' },
   { icon: TrendingDown, title: 'Guided tapering plans', sub: 'Automatically step down your daily nicotine target week by week.' },
   { icon: Sparkles, title: 'Trigger & peak hour analytics', sub: 'See which habits and hours drive your pouch consumption.' },
+  { icon: Users, title: 'Unlimited accountability circles', sub: 'Create multiple support groups with up to 12 friends per circle.' },
   { icon: ShieldCheck, title: 'Discreet mode + CSV & JSON restore', sub: 'Hide brand names, export CSV sheets and restore backups.' },
 ];
 

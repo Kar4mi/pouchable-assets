@@ -1,6 +1,8 @@
 export const FREE_LIMITS = {
   maxActiveTins: 2,
   maxDownloadedBrands: 3,
+  maxGroups: 1,
+  maxMembersPerGroup: 3,
   freePresets: ['mint', 'stealth'] as const,
 } as const;
 
@@ -13,7 +15,8 @@ export type ProFeatureKey =
   | 'taper_plan'
   | 'advanced_analytics'
   | 'discreet_mode'
-  | 'csv_and_restore';
+  | 'csv_and_restore'
+  | 'unlimited_circles';
 
 export interface ProPlanSpec {
   id: ProPlanId;
@@ -86,6 +89,10 @@ export const FEATURE_CONTEXT_COPY: Record<
   csv_and_restore: {
     es: 'Exporta hojas CSV completas y restaura copias JSON entre dispositivos con Pro.',
     en: 'Export full CSV spreadsheets and restore JSON backups across devices with Pro.',
+  },
+  unlimited_circles: {
+    es: 'Gratis incluye 1 círculo con hasta 3 amigos. Pro desbloquea círculos ilimitados y hasta 12 miembros.',
+    en: 'Free includes 1 circle with up to 3 friends. Pro unlocks unlimited circles and up to 12 members.',
   },
 };
 

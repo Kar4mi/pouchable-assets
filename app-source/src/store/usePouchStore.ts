@@ -32,6 +32,63 @@ import {
 } from '../utils/backup';
 import type { ProPlanId } from '../config/entitlements';
 import { LANGUAGES, type AppLanguage } from '../i18n/translations';
+import {
+  containsBlockedLanguage,
+  isSafeLocalImageUri,
+  sanitizeHandle,
+  sanitizeProfileText,
+} from '../utils/moderation';
+import type { MemberProgressPayload } from '../utils/circleSync';
+
+export interface UserProfile {
+  signedIn: boolean;
+  userId: string;
+  displayName: string;
+  handle: string;
+  email?: string;
+  bio: string;
+  avatarUri?: string;
+  avatarColor: string;
+  shareDailyCount: boolean;
+  createdAt: string;
+}
+
+export interface CircleMember extends MemberProgressPayload {
+  isExample?: boolean;
+  nudgesReceived: number;
+  lastNudgedAt?: string;
+}
+
+export interface SupportCircle {
+  id: string;
+  name: string;
+  inviteCode: string;
+  createdAt: string;
+  members: CircleMember[];
+}
+
+export interface PouchessStats {
+  puzzlesSolved: number;
+  botWins: number;
+  solvedPuzzleIds: string[];
+}
+
+const createDefaultProfile = (): UserProfile => ({
+  signedIn: false,
+  userId: `usr_${Date.now().toString(36)}`,
+  displayName: 'Tú',
+  handle: 'pouch_user',
+  bio: '',
+  avatarColor: '#00E5A0',
+  shareDailyCount: false,
+  createdAt: new Date().toISOString(),
+});
+
+const INITIAL_POUCHESS_STATS: PouchessStats = {
+  puzzlesSolved: 0,
+  botWins: 0,
+  solvedPuzzleIds: [],
+};
 
 export interface ActiveTin {
   id: string;
@@ -178,6 +235,10 @@ interface PouchState {
   limitAlertsEnabled: boolean;
   isPro: boolean;
   proPlan: ProPlanId | null;
+  userProfile: UserProfile;
+  circles: SupportCircle[];
+  blockedMemberIds: string[];
+  pouchessStats: PouchessStats;
 
   completeOnboarding: (params: {
     dailyMgLimit: number;
@@ -219,6 +280,18 @@ interface PouchState {
   setFavoriteBrands: (brands: string[]) => void;
   updateSettings: (partial: Partial<Pick<PouchState, 'dailyMgLimit' | 'monthlyBudget' | 'defaultSessionMinutes' | 'currencyCode' | 'currencySymbol' | 'language' | 'themePreference' | 'hapticsEnabled' | 'autoStartTimer' | 'lowStockThreshold' | 'showCostMetrics' | 'confirmDestructive' | 'discreetMode' | 'unitDisplay' | 'hasCompletedOnboarding' | 'cigarettePackPrice' | 'notificationsEnabled' | 'limitAlertsEnabled' | 'isPro' | 'proPlan'>>) => void;
   setProStatus: (isPro: boolean, proPlan?: ProPlanId | null) => void;
+  updateProfile: (partial: Partial<UserProfile>) => { ok: boolean; error?: string };
+  signInLocal: (params: { displayName: string; handle?: string; email?: string }) => { ok: boolean; error?: string };
+  signOutLocal: () => void;
+  deleteAccountAndData: () => void;
+  createCircle: (name: string) => { ok: true; circle: SupportCircle } | { ok: false; error: string };
+  leaveOrDeleteCircle: (circleId: string) => void;
+  upsertCircleMember: (circleId: string, member: MemberProgressPayload, isExample?: boolean) => void;
+  removeCircleMember: (circleId: string, memberId: string) => void;
+  blockAndReportMember: (circleId: string, memberId: string) => void;
+  nudgeCircleMember: (circleId: string, memberId: string) => void;
+  recordPouchessPuzzleSolved: (puzzleId: string) => void;
+  recordPouchessBotWin: () => void;
   resetAll: () => void;
 
   getAllTriggers: () => string[];
@@ -308,6 +381,10 @@ export const usePouchStore = create<PouchState>()(
       limitAlertsEnabled: true,
       isPro: false,
       proPlan: null,
+      userProfile: createDefaultProfile(),
+      circles: [],
+      blockedMemberIds: [],
+      pouchessStats: INITIAL_POUCHESS_STATS,
 
       completeOnboarding: ({ dailyMgLimit, monthlyBudget, defaultSessionMinutes, currencySymbol, starterProducts, favoriteBrands }) => {
         const now = Date.now();
@@ -728,6 +805,194 @@ export const usePouchStore = create<PouchState>()(
 
       setProStatus: (isPro, proPlan = null) => set({ isPro, proPlan: isPro ? proPlan : null }),
 
+      updateProfile: (partial) => {
+        const cur = get().userProfile;
+        const nextName = partial.displayName !== undefined
+          ? sanitizeProfileText(partial.displayName, 28)
+          : cur.displayName;
+        const nextBio = partial.bio !== undefined
+          ? sanitizeProfileText(partial.bio, 100)
+          : cur.bio;
+        if (!nextName) {
+          return { ok: false, error: 'Introduce un nombre visible válido.' };
+        }
+        if (containsBlockedLanguage(nextName) || containsBlockedLanguage(nextBio)) {
+          return { ok: false, error: 'El texto incluye palabras no permitidas.' };
+        }
+        const nextHandle = partial.handle !== undefined
+          ? sanitizeHandle(partial.handle)
+          : cur.handle;
+        const nextEmail = partial.email !== undefined
+          ? sanitizeProfileText(partial.email, 80) || undefined
+          : cur.email;
+        const nextAvatar =
+          'avatarUri' in partial
+            ? isSafeLocalImageUri(partial.avatarUri)
+              ? partial.avatarUri
+              : undefined
+            : cur.avatarUri;
+        const nextColor =
+          partial.avatarColor && /^#[0-9a-fA-F]{6}$/.test(partial.avatarColor)
+            ? partial.avatarColor
+            : cur.avatarColor;
+
+        set({
+          userProfile: {
+            ...cur,
+            ...partial,
+            displayName: nextName,
+            handle: nextHandle,
+            email: nextEmail,
+            bio: nextBio,
+            avatarUri: nextAvatar,
+            avatarColor: nextColor,
+          },
+        });
+        return { ok: true };
+      },
+
+      signInLocal: ({ displayName, handle, email }) => {
+        const cleanName = sanitizeProfileText(displayName, 28);
+        if (!cleanName) {
+          return { ok: false, error: 'Escribe tu nombre para crear tu perfil.' };
+        }
+        if (containsBlockedLanguage(cleanName)) {
+          return { ok: false, error: 'El nombre incluye palabras no permitidas.' };
+        }
+        const cur = get().userProfile;
+        set({
+          userProfile: {
+            ...cur,
+            signedIn: true,
+            displayName: cleanName,
+            handle: sanitizeHandle(handle || cleanName),
+            email: email ? sanitizeProfileText(email, 80) || undefined : cur.email,
+          },
+        });
+        return { ok: true };
+      },
+
+      signOutLocal: () =>
+        set((state) => ({
+          userProfile: {
+            ...state.userProfile,
+            signedIn: false,
+          },
+        })),
+
+      deleteAccountAndData: () => {
+        get().resetAll();
+      },
+
+      createCircle: (name) => {
+        const cleanName = sanitizeProfileText(name, 32);
+        if (!cleanName) {
+          return { ok: false, error: 'Escribe un nombre para tu círculo.' };
+        }
+        if (containsBlockedLanguage(cleanName)) {
+          return { ok: false, error: 'El nombre incluye palabras no permitidas.' };
+        }
+        const code = `CIR-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        const circle: SupportCircle = {
+          id: `cir_${Date.now().toString(36)}`,
+          name: cleanName,
+          inviteCode: code,
+          createdAt: new Date().toISOString(),
+          members: [],
+        };
+        set((state) => ({ circles: [circle, ...state.circles] }));
+        return { ok: true, circle };
+      },
+
+      leaveOrDeleteCircle: (circleId) =>
+        set((state) => ({
+          circles: state.circles.filter((c) => c.id !== circleId),
+        })),
+
+      upsertCircleMember: (circleId, member, isExample = false) =>
+        set((state) => {
+          if (state.blockedMemberIds.includes(member.id)) return state;
+          return {
+            circles: state.circles.map((c) => {
+              if (c.id !== circleId) return c;
+              const existing = c.members.find((m) => m.id === member.id);
+              const nextMember: CircleMember = {
+                ...member,
+                isExample: isExample || existing?.isExample,
+                nudgesReceived: existing?.nudgesReceived ?? 0,
+                lastNudgedAt: existing?.lastNudgedAt,
+              };
+              return {
+                ...c,
+                members: existing
+                  ? c.members.map((m) => (m.id === member.id ? nextMember : m))
+                  : [...c.members, nextMember],
+              };
+            }),
+          };
+        }),
+
+      removeCircleMember: (circleId, memberId) =>
+        set((state) => ({
+          circles: state.circles.map((c) =>
+            c.id === circleId
+              ? { ...c, members: c.members.filter((m) => m.id !== memberId) }
+              : c
+          ),
+        })),
+
+      blockAndReportMember: (circleId, memberId) =>
+        set((state) => ({
+          blockedMemberIds: state.blockedMemberIds.includes(memberId)
+            ? state.blockedMemberIds
+            : [...state.blockedMemberIds, memberId],
+          circles: state.circles.map((c) =>
+            c.id === circleId
+              ? { ...c, members: c.members.filter((m) => m.id !== memberId) }
+              : c
+          ),
+        })),
+
+      nudgeCircleMember: (circleId, memberId) =>
+        set((state) => ({
+          circles: state.circles.map((c) =>
+            c.id === circleId
+              ? {
+                  ...c,
+                  members: c.members.map((m) =>
+                    m.id === memberId
+                      ? { ...m, nudgesReceived: m.nudgesReceived + 1, lastNudgedAt: new Date().toISOString() }
+                      : m
+                  ),
+                }
+              : c
+          ),
+        })),
+
+      recordPouchessPuzzleSolved: (puzzleId) => {
+        get().logCravingResisted('Pouchess');
+        set((state) => {
+          const already = state.pouchessStats.solvedPuzzleIds.includes(puzzleId);
+          return {
+            pouchessStats: {
+              ...state.pouchessStats,
+              puzzlesSolved: state.pouchessStats.puzzlesSolved + 1,
+              solvedPuzzleIds: already
+                ? state.pouchessStats.solvedPuzzleIds
+                : [...state.pouchessStats.solvedPuzzleIds, puzzleId],
+            },
+          };
+        });
+      },
+
+      recordPouchessBotWin: () =>
+        set((state) => ({
+          pouchessStats: {
+            ...state.pouchessStats,
+            botWins: state.pouchessStats.botWins + 1,
+          },
+        })),
+
       resetAll: () => {
         setHapticsEnabled(true);
         set({
@@ -767,6 +1032,10 @@ export const usePouchStore = create<PouchState>()(
           limitAlertsEnabled: true,
           isPro: false,
           proPlan: null,
+          userProfile: createDefaultProfile(),
+          circles: [],
+          blockedMemberIds: [],
+          pouchessStats: INITIAL_POUCHESS_STATS,
         });
       },
 
@@ -863,6 +1132,10 @@ export const usePouchStore = create<PouchState>()(
         limitAlertsEnabled: state.limitAlertsEnabled,
         isPro: state.isPro,
         proPlan: state.proPlan,
+        userProfile: state.userProfile,
+        circles: state.circles,
+        blockedMemberIds: state.blockedMemberIds,
+        pouchessStats: state.pouchessStats,
       }),
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as Partial<PouchState> | undefined) ?? {};
@@ -893,6 +1166,10 @@ export const usePouchStore = create<PouchState>()(
           limitAlertsEnabled: persisted.limitAlertsEnabled ?? true,
           isPro: persisted.isPro ?? false,
           proPlan: persisted.proPlan ?? null,
+          userProfile: persisted.userProfile ?? createDefaultProfile(),
+          circles: Array.isArray(persisted.circles) ? persisted.circles : [],
+          blockedMemberIds: Array.isArray(persisted.blockedMemberIds) ? persisted.blockedMemberIds : [],
+          pouchessStats: persisted.pouchessStats ?? INITIAL_POUCHESS_STATS,
           customProducts,
           catalog: customProducts.length > 0 ? [...customProducts, ...INITIAL_CATALOG] : INITIAL_CATALOG,
         };

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -52,6 +53,7 @@ import { csvCell } from '../../src/utils/backup';
 import { clearTinImageCache } from '../../src/data/tinImages';
 import { PaywallModal } from '../../src/components/PaywallModal';
 import { LegalModal, LegalTab } from '../../src/components/LegalModal';
+import { ProfileModal } from '../../src/components/ProfileModal';
 import { ProFeatureKey } from '../../src/config/entitlements';
 
 export default function SettingsScreen() {
@@ -64,12 +66,13 @@ export default function SettingsScreen() {
     notificationsEnabled, limitAlertsEnabled,
     selectedTinId, logs, activeTins, finishedTins, catalog, customProducts, favoriteBrands, customTriggers,
     cravingsByDay, cravingLogs, taperPlan,
-    updateSettings, importBackup, resetAll, isPro, proPlan, setProStatus,
+    updateSettings, importBackup, resetAll, isPro, proPlan, setProStatus, userProfile,
   } = usePouchStore(
     useShallow((st) => ({
       isPro: st.isPro,
       proPlan: st.proPlan,
       setProStatus: st.setProStatus,
+      userProfile: st.userProfile,
       dailyMgLimit: st.dailyMgLimit,
       monthlyBudget: st.monthlyBudget,
       defaultSessionMinutes: st.defaultSessionMinutes,
@@ -110,6 +113,7 @@ export default function SettingsScreen() {
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState<ProFeatureKey | 'general' | null>(null);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const gate = (feature: ProFeatureKey, action: () => void) => {
@@ -291,6 +295,30 @@ export default function SettingsScreen() {
               <Text style={[s.proCtaTxt, { color: theme.textOnAccent }]}>{t('settings.proManage')}</Text>
             </View>
           )}
+        </Pressable>
+
+        <Pressable
+          onPress={() => { hapticSelection(); setProfileModalOpen(true); }}
+          style={[s.profileCard, { backgroundColor: theme.surfaceTint, borderColor: theme.hairline }]}
+        >
+          <View style={[s.profileAvatar, { backgroundColor: userProfile.avatarColor }]}>
+            {userProfile.avatarUri ? (
+              <Image source={{ uri: userProfile.avatarUri }} style={s.profileAvatarImg} />
+            ) : (
+              <Text style={s.profileInitial}>{userProfile.displayName.slice(0, 1).toUpperCase()}</Text>
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.prefTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {userProfile.signedIn ? userProfile.displayName : 'Tu perfil y cuenta'}
+            </Text>
+            <Text style={[s.prefSub, { color: theme.textSecondary }]} numberOfLines={1}>
+              {userProfile.signedIn
+                ? `@${userProfile.handle}${userProfile.bio ? ` · ${userProfile.bio}` : ''}`
+                : 'Añade foto de perfil, @usuario y privacidad'}
+            </Text>
+          </View>
+          <ChevronRight size={17} color={theme.textMuted} />
         </Pressable>
 
         <Text style={[s.groupLbl, { color: theme.textSecondary }]}>{t('settings.appearance')}</Text>
@@ -669,6 +697,10 @@ export default function SettingsScreen() {
         initialTab={legalTab ?? 'privacy'}
         onClose={() => setLegalTab(null)}
       />
+      <ProfileModal
+        visible={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+      />
 
       {/* Language Picker Sheet */}
       <Modal visible={languageModalOpen} transparent animationType="slide" onRequestClose={() => setLanguageModalOpen(false)}>
@@ -829,6 +861,10 @@ const s = StyleSheet.create({
   proCtaTxt: { fontSize: 12, fontWeight: '800' },
   proBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radii.pill, borderWidth: 1, marginLeft: 'auto' },
   proBadgeTxt: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.6 },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: Space.md + 2, borderRadius: Radii.card, borderWidth: 1, marginTop: Space.sm, marginBottom: Space.md },
+  profileAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  profileAvatarImg: { width: 42, height: 42 },
+  profileInitial: { fontSize: 17, fontWeight: '800', color: '#07100D' },
   versionTxt: { textAlign: 'center', fontSize: 11.5, marginTop: Space.lg, marginBottom: Space.sm },
   safe: { flex: 1, backgroundColor: Palette.canvas },
   scroll: { padding: Space.lg, paddingBottom: 140 },

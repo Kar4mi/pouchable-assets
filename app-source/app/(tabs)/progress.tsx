@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Award, CheckCircle2, Clock, Flame, Lock, Minus, Plus, ShieldAlert, TrendingDown, X } from 'lucide-react-native';
+import { Award, CheckCircle2, Clock, Crown, Flame, Lock, Minus, Plus, ShieldAlert, TrendingDown, Users, X } from 'lucide-react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { Palette, Radii, Space } from '../../src/theme/tokens';
 import { computeTaperStatus, usePouchStore } from '../../src/store/usePouchStore';
@@ -14,6 +14,9 @@ import { hapticNotify, hapticSelection } from '../../src/utils/haptics';
 import { DEFAULT_TRIGGERS } from '../../src/data/catalog';
 import { ProFeatureKey } from '../../src/config/entitlements';
 import { PaywallModal } from '../../src/components/PaywallModal';
+import { PouchessModal } from '../../src/components/PouchessModal';
+import { CirclesModal } from '../../src/components/CirclesModal';
+import { formatCleanDuration } from '../../src/utils/circleSync';
 
 const DAY_LABELS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const CRAVING_TRIGGERS = [...DEFAULT_TRIGGERS, 'Estrés'];
@@ -53,9 +56,12 @@ export default function ProgressScreen() {
     dailyMgLimit, monthlyBudget, currencySymbol, showCostMetrics,
     getWeeklyCompliance, getTodayMg, getTodayCravingsResisted, logCravingResisted,
     startTaperPlan, stopTaperPlan, syncTaperLimitIfNeeded, updateSettings, isPro,
+    circles, pouchessStats,
   } = usePouchStore(
     useShallow((st) => ({
       isPro: st.isPro,
+      circles: st.circles,
+      pouchessStats: st.pouchessStats,
       discreetMode: st.discreetMode,
       logs: st.logs,
       cravingsByDay: st.cravingsByDay,
@@ -83,6 +89,12 @@ export default function ProgressScreen() {
   const [taperWeeks, setTaperWeeks] = useState<number>(6);
   const [taperAutoApply, setTaperAutoApply] = useState(true);
   const [paywallFeature, setPaywallFeature] = useState<ProFeatureKey | null>(null);
+  const [pouchessOpen, setPouchessOpen] = useState(false);
+  const [circlesOpen, setCirclesOpen] = useState(false);
+  const cleanStreakLabel = useMemo(
+    () => formatCleanDuration(logs[0]?.consumedAt ?? null),
+    [logs]
+  );
 
   useEffect(() => {
     syncTaperLimitIfNeeded();
@@ -447,6 +459,47 @@ export default function ProgressScreen() {
               </Pressable>
             ))}
           </ScrollView>
+
+          <Pressable
+            onPress={() => { hapticSelection(); setPouchessOpen(true); }}
+            style={[s.pouchessBar, { backgroundColor: theme.surface2, borderColor: theme.accentBorder }]}
+          >
+            <View style={[s.pouchessIcon, { backgroundColor: theme.accentSoft }]}>
+              <Crown size={16} color={theme.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.pouchessTitle, { color: theme.textPrimary }]}>Pouchess · Vence el antojo</Text>
+              <Text style={[s.pouchessSub, { color: theme.textSecondary }]}>
+                Reto de ajedrez rápido (3 min) · {pouchessStats.puzzlesSolved} superados
+              </Text>
+            </View>
+            <Text style={[s.pouchessCta, { color: theme.accent }]}>Jugar</Text>
+          </Pressable>
+        </View>
+
+        {/* Support Circles / Friends */}
+        <View style={[s.card, { backgroundColor: theme.surfaceTint, borderWidth: 1, borderColor: theme.hairline }]}>
+          <View style={s.rowBetween}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
+              <Users size={16} color={theme.accent} />
+              <Text style={[s.secLbl, { color: theme.textPrimary }]}>Círculos de apoyo</Text>
+            </View>
+            <Text style={[s.badgeTxt, { color: theme.accent }]}>{cleanStreakLabel}</Text>
+          </View>
+          <Text style={[s.cravingSub, { color: theme.textSecondary }]}>
+            {circles.length > 0
+              ? `${circles.length} ${circles.length === 1 ? 'círculo activo' : 'círculos activos'} · Comparte tu racha sin tomas con amigos.`
+              : 'Crea un grupo con tus amigos para comparar rachas limpias y daros ánimo al reducir.'}
+          </Text>
+          <Pressable
+            onPress={() => { hapticSelection(); setCirclesOpen(true); }}
+            style={[s.resistBtn, { backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.hairlineStrong, alignSelf: 'flex-start', marginTop: 12 }]}
+          >
+            <Users size={15} color={theme.accent} strokeWidth={2.2} />
+            <Text style={[s.resistTxt, { color: theme.textPrimary }]}>
+              {circles.length > 0 ? 'Ver círculo' : 'Crear círculo'}
+            </Text>
+          </Pressable>
         </View>
 
         <View style={[s.card, { backgroundColor: theme.surfaceTint, borderWidth: 1, borderColor: theme.hairline }]}>
@@ -661,6 +714,15 @@ export default function ProgressScreen() {
         featureContext={paywallFeature}
         onClose={() => setPaywallFeature(null)}
       />
+      <PouchessModal
+        visible={pouchessOpen}
+        onClose={() => setPouchessOpen(false)}
+      />
+      <CirclesModal
+        visible={circlesOpen}
+        onRequirePro={(f) => { setCirclesOpen(false); setPaywallFeature(f); }}
+        onClose={() => setCirclesOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -670,6 +732,19 @@ const s = StyleSheet.create({
   proPillTxt: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   lockBox: { marginTop: Space.md, padding: Space.md, borderRadius: Radii.inner, borderWidth: 1, gap: 12 },
   lockBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
+  pouchessBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: Space.md,
+    padding: 11,
+    borderRadius: Radii.inner,
+    borderWidth: 1,
+  },
+  pouchessIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  pouchessTitle: { fontSize: 13.5, fontWeight: '700' },
+  pouchessSub: { fontSize: 11.5, marginTop: 1 },
+  pouchessCta: { fontSize: 12.5, fontWeight: '800', paddingHorizontal: 6 },
   safe: { flex: 1, backgroundColor: Palette.canvas },
   scroll: { padding: Space.lg, paddingBottom: 140 },
   title: { fontSize: 28, fontWeight: '700', color: Palette.textPrimary, letterSpacing: -0.6 },

@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.pouchable.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSUserNotificationsUsageDescription": "Pouchable te avisa cuando termina el temporizador de tu bolsa o al acercarte a tu límite diario."
+        "NSUserNotificationsUsageDescription": "Pouchable te avisa cuando termina el temporizador de tu bolsa o al acercarte a tu límite diario.",
+        "NSPhotoLibraryUsageDescription": "Pouchable accede a tu galería solo cuando eliges una foto de perfil guardada en tu dispositivo."
       }
     },
     "android": {
@@ -41,7 +42,6 @@
           "backgroundColor": "#0B0D11"
         }
       ],
-      "expo-image",
       "expo-notifications"
     ],
     "experiments": {

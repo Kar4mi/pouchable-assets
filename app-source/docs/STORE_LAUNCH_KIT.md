@@ -11,6 +11,8 @@ Documento de referencia para llevar Pouchable de Expo Go a App Store y Google Pl
 | Registro diario en mg, temporizador de sesión, límite diario o modo libre | ✅ | ✅ |
 | Latas activas a la vez | 2 | Ilimitadas |
 | Marcas descargadas en el catálogo | 3 | Ilimitadas |
+| Círculos de apoyo con amigos | 1 círculo (hasta 3 amigos) | Ilimitados (hasta 12 por círculo) |
+| Pouchess (ajedrez anti-antojos) | ✅ | ✅ |
 | Latas personalizadas | ✅ (cuentan para el límite de activas) | ✅ |
 | Temas simples (`mint`, `stealth`) + claro/oscuro | ✅ | ✅ |
 | Temas por marca / submarca, presets extra, atmósfera OLED | 🔒 | ✅ |
@@ -71,6 +73,9 @@ Las dos tiendas restringen las apps que **fomentan** el consumo de nicotina. Pou
 - **Clasificación por edad:** la más alta disponible (18+), marcando "Alcohol, tabaco o drogas: frecuente/intenso".
 - `ITSAppUsesNonExemptEncryption: false` ✅ (ya está en `app.json`).
 - `NSUserNotificationsUsageDescription` ✅.
+- `NSPhotoLibraryUsageDescription` ✅ (solo para foto de perfil opcional).
+- Botón **"Eliminar cuenta y datos"** (Norma 5.1.1(v)) ✅ en `ProfileModal`.
+- Moderación de texto + botones **Reportar / Bloquear** (Norma 1.2 UGC) ✅ en `CirclesModal`.
 - **Etiqueta de privacidad:** "Datos no recopilados" (todo se queda en el dispositivo). Si se añade RevenueCat, declarar "Compras · No vinculado a la identidad".
 - Pantalla de suscripción: precio, periodo, aviso de renovación automática y enlaces directos a Términos y Privacidad visibles ✅ (`PaywallModal`). **Pendiente:** publicar esos textos en una URL pública para los formularios de App Store Connect / Google Play.
 
