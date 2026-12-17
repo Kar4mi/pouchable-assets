@@ -154,12 +154,24 @@ export const CanArtwork: React.FC<Props> = React.memo(
     const rawId = useId();
     const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
     const spec = resolveCanDesign(product, discreetMode);
-    const { archetype, shell, accent1, accent2, textInk, finish, motif, strength, tag, subTag } = spec;
+    const {
+      archetype,
+      shell,
+      accent1,
+      accent2,
+      textInk,
+      finish,
+      motif,
+      strength,
+      tag,
+      subTag,
+      flavorLabel,
+    } = spec;
 
     const shellEdge = adjustHex(shell, -18);
     const rimStroke = adjustHex(shell, -32);
     const isTiny = size < 34;
-    const isCompact = size < 48;
+    const isCompact = size < 44;
 
     const centerTextColor =
       archetype === 'equator-band' ? contrastOn(accent1) : textInk;
@@ -172,15 +184,15 @@ export const CanArtwork: React.FC<Props> = React.memo(
     const dotsInactiveColor =
       archetype === 'split-wave' ? contrastOn(accent1) : textInk;
 
-    const badgeLabel =
-      showMg && product && !discreetMode
-        ? `${product.mgPerPouch}MG`
-        : subTag;
+    const primaryLabel = flavorLabel || (showMg && product && !discreetMode ? `${product.mgPerPouch}MG` : subTag) || '';
+    const pillColor = archetype === 'bold-ring' ? accent2 : accent1;
+    const pillTextColor = contrastOn(pillColor);
+    const flvFontSize = primaryLabel.length >= 11 ? 6.6 : primaryLabel.length >= 9 ? 7.3 : 8.0;
 
-    const baseTagSize = tag.length >= 7 ? 10.6 : tag.length === 6 ? 12 : tag.length === 5 ? 13.6 : 16;
+    const baseTagSize = tag.length >= 7 ? 10.4 : tag.length === 6 ? 11.6 : tag.length === 5 ? 13.0 : 15.2;
     const tagFontSize =
       archetype === 'bold-ring' || archetype === 'polar-cross'
-        ? Math.min(baseTagSize, 12.6)
+        ? Math.min(baseTagSize, 12.0)
         : baseTagSize;
 
     if (archetype === 'mini-box') {
@@ -220,20 +232,36 @@ export const CanArtwork: React.FC<Props> = React.memo(
               <>
                 <SvgText
                   x="50"
-                  y="60"
+                  y={primaryLabel && !isCompact ? '52' : '59'}
                   textAnchor="middle"
                   fill={textInk}
-                  fontSize={19}
+                  fontSize={16.5}
                   fontWeight="900"
                   letterSpacing={-0.3}
                 >
                   {tag}
                 </SvgText>
+                {primaryLabel && !isCompact && (
+                  <>
+                    <Rect x="22" y="57.5" width="56" height="11" rx="5.5" fill={accent1} />
+                    <SvgText
+                      x="50"
+                      y="65.3"
+                      textAnchor="middle"
+                      fill={contrastOn(accent1)}
+                      fontSize={flvFontSize}
+                      fontWeight="800"
+                      letterSpacing={0.4}
+                    >
+                      {primaryLabel}
+                    </SvgText>
+                  </>
+                )}
                 <StrengthDots
                   strength={strength}
                   activeColor={accent1}
                   inactiveColor={textInk}
-                  cy={75}
+                  cy={primaryLabel && !isCompact ? 76.5 : 75}
                 />
               </>
             )}
@@ -271,7 +299,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
               <>
                 <Path d="M 0 0 L 100 0 L 100 29 Q 50 38 0 29 Z" fill={accent1} />
                 <Path d="M 0 29 Q 50 38 100 29 L 100 32.5 Q 50 41.5 0 32.5 Z" fill={accent2} />
-                {!isTiny && <MotifGlyph motif={motif} color={contrastOn(accent1)} cx={50} cy={17.5} scale={0.85} />}
+                {!isTiny && <MotifGlyph motif={motif} color={contrastOn(accent1)} cx={50} cy={17} scale={0.96} />}
               </>
             )}
 
@@ -284,15 +312,15 @@ export const CanArtwork: React.FC<Props> = React.memo(
                   strokeWidth={3.2}
                   fill="none"
                 />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={22} scale={0.82} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={21} scale={0.95} />}
               </>
             )}
 
             {archetype === 'bold-ring' && (
               <>
                 <Circle cx="50" cy="50" r="39.5" fill="none" stroke={accent1} strokeWidth={9.5} />
-                <Circle cx="50" cy="50" r="32.8" fill="none" stroke={accent2} strokeWidth={2} />
-                {!isTiny && <MotifGlyph motif={motif} color={accent2} cx={50} cy={27.5} scale={0.72} />}
+                <Circle cx="50" cy="50" r="32.8" fill="none" stroke={accent2} strokeWidth={2.2} />
+                {!isTiny && <MotifGlyph motif={motif} color={accent2} cx={50} cy={26.5} scale={0.86} />}
               </>
             )}
 
@@ -301,7 +329,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 <Polygon points="0,0 64,0 14,48 0,34" fill={accent1} />
                 <Polygon points="100,100 36,100 86,52 100,66" fill={accent2} />
                 <Line x1="10" y1="62" x2="62" y2="10" stroke={accent1} strokeWidth={1.8} strokeOpacity={0.55} />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={23} scale={0.8} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={22} scale={0.92} />}
               </>
             )}
 
@@ -310,7 +338,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 <Rect x="0" y="34" width="100" height="32" fill={accent1} />
                 <Rect x="0" y="31.5" width="100" height="3" fill={accent2} />
                 <Rect x="0" y="65.5" width="100" height="3" fill={accent2} />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={19} scale={0.85} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={19} scale={0.96} />}
               </>
             )}
 
@@ -321,7 +349,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 <Rect x="44.5" y="0" width="11" height="100" fill={accent1} />
                 <Rect x="0" y="44.5" width="100" height="11" fill={accent1} />
                 <Circle cx="50" cy="50" r="28" fill={shell} stroke={accent1} strokeWidth={2.4} />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={31.5} scale={0.68} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={30.5} scale={0.8} />}
               </>
             )}
 
@@ -343,7 +371,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 />
                 <Circle cx="78" cy="24" r="3.5" fill={accent2} />
                 <Circle cx="22" cy="76" r="3.5" fill={accent1} />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={27} scale={0.8} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={26} scale={0.92} />}
               </>
             )}
 
@@ -357,7 +385,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
                   strokeLinecap="round"
                   fill="none"
                 />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={27} scale={0.92} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={26} scale={1.0} />}
               </>
             )}
 
@@ -378,7 +406,7 @@ export const CanArtwork: React.FC<Props> = React.memo(
                   strokeLinejoin="round"
                   opacity={0.85}
                 />
-                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={28} scale={0.78} />}
+                {!isTiny && <MotifGlyph motif={motif} color={accent1} cx={50} cy={27} scale={0.88} />}
               </>
             )}
 
@@ -403,10 +431,10 @@ export const CanArtwork: React.FC<Props> = React.memo(
               {archetype === 'split-wave' && (
                 <Rect
                   x="21"
-                  y="36"
+                  y="33"
                   width="58"
-                  height="22"
-                  rx="11"
+                  height="21"
+                  rx="10.5"
                   fill={shell}
                   stroke={accent1}
                   strokeWidth={1.6}
@@ -417,10 +445,12 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 x="50"
                 y={
                   archetype === 'split-wave'
-                    ? '51.5'
-                    : badgeLabel && !isCompact
-                      ? '51.5'
-                      : '55'
+                    ? '47.5'
+                    : archetype === 'equator-band'
+                      ? '46.5'
+                      : primaryLabel && !isCompact
+                        ? '47'
+                        : '54.5'
                 }
                 textAnchor="middle"
                 fill={archetype === 'split-wave' ? textInk : centerTextColor}
@@ -431,24 +461,46 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 {tag}
               </SvgText>
 
-              {badgeLabel && !isCompact && (
-                <SvgText
-                  x="50"
-                  y={archetype === 'split-wave' ? '67' : '63.5'}
-                  textAnchor="middle"
-                  fill={
-                    archetype === 'equator-band'
-                      ? centerTextColor
-                      : archetype === 'split-wave'
-                        ? contrastOn(accent1)
-                        : accent1
-                  }
-                  fontSize="8.2"
-                  fontWeight="800"
-                  letterSpacing={0.8}
-                >
-                  {badgeLabel}
-                </SvgText>
+              {primaryLabel && !isCompact && (
+                <>
+                  {archetype !== 'split-wave' && archetype !== 'equator-band' && archetype !== 'polar-cross' && (
+                    <Rect
+                      x="20"
+                      y="52.5"
+                      width="60"
+                      height="12"
+                      rx="6"
+                      fill={pillColor}
+                    />
+                  )}
+                  <SvgText
+                    x="50"
+                    y={
+                      archetype === 'split-wave'
+                        ? '71.5'
+                        : archetype === 'equator-band'
+                          ? '59.5'
+                          : archetype === 'polar-cross'
+                            ? '60.5'
+                            : '61'
+                    }
+                    textAnchor="middle"
+                    fill={
+                      archetype === 'equator-band'
+                        ? centerTextColor
+                        : archetype === 'split-wave'
+                          ? contrastOn(accent1)
+                          : archetype === 'polar-cross'
+                            ? contrastOn(shell)
+                            : pillTextColor
+                    }
+                    fontSize={flvFontSize}
+                    fontWeight="800"
+                    letterSpacing={0.4}
+                  >
+                    {primaryLabel}
+                  </SvgText>
+                </>
               )}
 
               <StrengthDots
@@ -457,10 +509,10 @@ export const CanArtwork: React.FC<Props> = React.memo(
                 inactiveColor={dotsInactiveColor}
                 cy={
                   archetype === 'bold-ring' || archetype === 'polar-cross'
-                    ? 71
+                    ? 72
                     : archetype === 'split-wave'
                       ? 84
-                      : 80
+                      : 78
                 }
               />
             </>
