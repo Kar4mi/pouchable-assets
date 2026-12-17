@@ -49,6 +49,9 @@ export interface UserProfile {
   bio: string;
   avatarUri?: string;
   avatarColor: string;
+  nameColor?: string;
+  avatarFrame?: 'none' | 'accent' | 'gold' | 'neon';
+  badgeTitle?: string;
   shareDailyCount: boolean;
   createdAt: string;
 }
@@ -80,6 +83,7 @@ const createDefaultProfile = (): UserProfile => ({
   handle: 'pouch_user',
   bio: '',
   avatarColor: '#00E5A0',
+  avatarFrame: 'none',
   shareDailyCount: false,
   createdAt: new Date().toISOString(),
 });
@@ -835,6 +839,27 @@ export const usePouchStore = create<PouchState>()(
           partial.avatarColor && /^#[0-9a-fA-F]{6}$/.test(partial.avatarColor)
             ? partial.avatarColor
             : cur.avatarColor;
+        const nextNameColor =
+          'nameColor' in partial
+            ? partial.nameColor && /^#[0-9a-fA-F]{6}$/.test(partial.nameColor)
+              ? partial.nameColor
+              : undefined
+            : cur.nameColor;
+        const VALID_FRAMES = new Set(['none', 'accent', 'gold', 'neon']);
+        const nextFrame =
+          partial.avatarFrame && VALID_FRAMES.has(partial.avatarFrame)
+            ? partial.avatarFrame
+            : cur.avatarFrame ?? 'none';
+        const nextBadge =
+          'badgeTitle' in partial
+            ? partial.badgeTitle
+              ? sanitizeProfileText(partial.badgeTitle, 18) || undefined
+              : undefined
+            : cur.badgeTitle;
+
+        if (nextBadge && containsBlockedLanguage(nextBadge)) {
+          return { ok: false, error: 'El título incluye palabras no permitidas.' };
+        }
 
         set({
           userProfile: {
@@ -846,6 +871,9 @@ export const usePouchStore = create<PouchState>()(
             bio: nextBio,
             avatarUri: nextAvatar,
             avatarColor: nextColor,
+            nameColor: nextNameColor,
+            avatarFrame: nextFrame,
+            badgeTitle: nextBadge,
           },
         });
         return { ok: true };

@@ -36,21 +36,19 @@ interface Props {
 }
 
 const BENEFITS_ES = [
-  { icon: Crown, title: 'Latas y marcas ilimitadas', sub: 'Abre todas las latas y marcas del catálogo sin topes.' },
-  { icon: PaletteIcon, title: 'Paletas por lata y sabor', sub: 'Paletas completas de 3 colores inspiradas en tu lata y sabor, modo OLED puro y más.' },
-  { icon: TrendingDown, title: 'Plan de reducción guiado', sub: 'Baja tu dosis semanalmente de forma progresiva y automática.' },
-  { icon: Sparkles, title: 'Disparadores y horas pico', sub: 'Detecta qué situaciones y franjas disparan tu consumo.' },
-  { icon: Users, title: 'Círculos sin límites', sub: 'Crea múltiples grupos de apoyo con hasta 12 amigos por círculo.' },
-  { icon: ShieldCheck, title: 'Modo discreto + CSV y Backup', sub: 'Oculta marcas, exporta en CSV y restaura copias JSON.' },
+  { icon: Crown, title: 'Latas, marcas y círculos sin topes', sub: 'Latas ilimitadas, todo el catálogo y grupos de hasta 12 amigos.' },
+  { icon: PaletteIcon, title: 'Perfil Pro + Paletas por lata', sub: 'Nombre en color, marco dorado/neón, temas 3-colores y modo OLED.' },
+  { icon: TrendingDown, title: 'Plan de reducción + Analítica', sub: 'Taper automático semanal, disparadores principales y horas pico.' },
+  { icon: Sparkles, title: 'Pouchess Pro (Stockfish)', sub: 'Rival Stockfish nivel Imposible + tableros Madera y Obsidiana.' },
+  { icon: ShieldCheck, title: 'Modo discreto + CSV + Sin banners', sub: 'Oculta marcas, exporta CSV/JSON y limpia la vista de Ajustes.' },
 ];
 
 const BENEFITS_EN = [
-  { icon: Crown, title: 'Unlimited tins & brands', sub: 'Open as many tins and download every brand in the catalog.' },
-  { icon: PaletteIcon, title: '3-color can-inspired themes', sub: 'Full 3-color palettes inspired by your tin & flavor, pure OLED mode and more.' },
-  { icon: TrendingDown, title: 'Guided tapering plans', sub: 'Automatically step down your daily nicotine target week by week.' },
-  { icon: Sparkles, title: 'Trigger & peak hour analytics', sub: 'See which habits and hours drive your pouch consumption.' },
-  { icon: Users, title: 'Unlimited accountability circles', sub: 'Create multiple support groups with up to 12 friends per circle.' },
-  { icon: ShieldCheck, title: 'Discreet mode + CSV & JSON restore', sub: 'Hide brand names, export CSV sheets and restore backups.' },
+  { icon: Crown, title: 'Unlimited tins, brands & circles', sub: 'No limits on open tins, catalog brands, or circles (up to 12 friends).' },
+  { icon: PaletteIcon, title: 'Pro Profile + 3-color themes', sub: 'Colored name, gold/neon avatar frame, can palettes & pure OLED.' },
+  { icon: TrendingDown, title: 'Tapering plan + Analytics', sub: 'Weekly automatic step-downs, top triggers and peak usage hours.' },
+  { icon: Sparkles, title: 'Pouchess Pro (Stockfish)', sub: 'Impossible Stockfish engine + Wood & Obsidian boards.' },
+  { icon: ShieldCheck, title: 'Discreet mode + CSV + Clean UI', sub: 'Hide brands, export CSV/JSON backups and remove promo banners.' },
 ];
 
 export const PaywallModal: React.FC<Props> = ({ visible, featureContext, onClose }) => {

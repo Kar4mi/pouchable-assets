@@ -403,7 +403,110 @@ function evaluateBoard(board: (ChessPiece | null)[], perspective: PieceColor): n
   return score;
 }
 
-export function chooseBotMove(state: ChessState, difficulty: 'easy' | 'medium'): ChessMove | null {
+export function stateToFen(state: ChessState): string {
+  const ranks: string[] = [];
+  for (let r = 0; r < 8; r++) {
+    let empty = 0;
+    let row = '';
+    for (let c = 0; c < 8; c++) {
+      const p = state.board[r * 8 + c];
+      if (!p) {
+        empty++;
+      } else {
+        if (empty > 0) { row += String(empty); empty = 0; }
+        row += p.color === 'w' ? p.type.toUpperCase() : p.type;
+      }
+    }
+    if (empty > 0) row += String(empty);
+    ranks.push(row);
+  }
+  const cStr =
+    (state.castling.wK ? 'K' : '') +
+    (state.castling.wQ ? 'Q' : '') +
+    (state.castling.bK ? 'k' : '') +
+    (state.castling.bQ ? 'q' : '');
+  const ep = state.epSquare !== null ? squareName(state.epSquare) : '-';
+  const fullmove = Math.floor(state.history.length / 2) + 1;
+  return `${ranks.join('/')} ${state.turn} ${cStr || '-'} ${ep} 0 ${fullmove}`;
+}
+
+export function parseUciMove(state: ChessState, uci: string): ChessMove | null {
+  const clean = uci.trim().toLowerCase();
+  if (clean.length < 4) return null;
+  const from = parseSquare(clean.slice(0, 2));
+  const to = parseSquare(clean.slice(2, 4));
+  if (from === null || to === null) return null;
+  const promo = clean.length >= 5 && 'qrbn'.includes(clean[4]) ? (clean[4] as PieceType) : undefined;
+  const legal = getLegalMoves(state, from);
+  return (
+    legal.find((m) => m.to === to && (!promo || !m.promotion || m.promotion === promo)) ??
+    legal.find((m) => m.to === to) ??
+    null
+  );
+}
+
+export function getMaterialAdvantage(board: (ChessPiece | null)[]): { w: number; b: number } {
+  const pts: Record<PieceType, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  let w = 0;
+  let b = 0;
+  for (const p of board) {
+    if (!p) continue;
+    if (p.color === 'w') w += pts[p.type];
+    else b += pts[p.type];
+  }
+  return { w: Math.max(0, w - b), b: Math.max(0, b - w) };
+}
+
+function orderMoves(board: (ChessPiece | null)[], moves: ChessMove[]): ChessMove[] {
+  return [...moves].sort((a, b) => {
+    const capA = board[a.to] ? PIECE_VALUES[board[a.to]!.type] : 0;
+    const capB = board[b.to] ? PIECE_VALUES[board[b.to]!.type] : 0;
+    const pA = a.promotion ? 800 : 0;
+    const pB = b.promotion ? 800 : 0;
+    return capB + pB + CENTER_BONUS[b.to] - (capA + pA + CENTER_BONUS[a.to]);
+  });
+}
+
+function alphaBeta(
+  state: ChessState,
+  depth: number,
+  alpha: number,
+  beta: number,
+  maximizing: boolean,
+  botColor: PieceColor
+): number {
+  const legal = getLegalMoves(state);
+  if (legal.length === 0) {
+    if (isInCheck(state.board, state.turn)) {
+      return state.turn === botColor ? -90000 - depth * 100 : 90000 + depth * 100;
+    }
+    return 0;
+  }
+  if (depth <= 0) {
+    return evaluateBoard(state.board, botColor);
+  }
+  const ordered = orderMoves(state.board, legal);
+  if (maximizing) {
+    let best = -Infinity;
+    for (const m of ordered) {
+      const val = alphaBeta(applyMove(state, m), depth - 1, alpha, beta, false, botColor);
+      if (val > best) best = val;
+      if (val > alpha) alpha = val;
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+  let best = Infinity;
+  for (const m of ordered) {
+    const val = alphaBeta(applyMove(state, m), depth - 1, alpha, beta, true, botColor);
+    if (val < best) best = val;
+    if (val < beta) beta = val;
+    if (beta <= alpha) break;
+  }
+  return best;
+}
+
+export function chooseBotMove(state: ChessState, difficulty: 'easy' | 'medium' | 'hard'): ChessMove | null {
   const legal = getLegalMoves(state);
   if (legal.length === 0) return null;
 
@@ -425,6 +528,20 @@ export function chooseBotMove(state: ChessState, difficulty: 'easy' | 'medium'):
     scored.sort((a, b) => b.val - a.val);
     const pool = scored.slice(0, Math.min(3, scored.length));
     return pool[Math.floor(Math.random() * pool.length)].m;
+  }
+
+  if (difficulty === 'hard') {
+    const ordered = orderMoves(state.board, legal);
+    let bestScore = -Infinity;
+    let bestMove = ordered[0];
+    for (const m of ordered) {
+      const sc = alphaBeta(applyMove(state, m), 2, -Infinity, Infinity, false, botColor);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestMove = m;
+      }
+    }
+    return bestMove;
   }
 
   // Medium: 2-ply minimax with move ordering
@@ -455,6 +572,73 @@ export function chooseBotMove(state: ChessState, difficulty: 'easy' | 'medium'):
   }
 
   return bestMoves[Math.floor(Math.random() * bestMoves.length)] ?? legal[0];
+}
+
+/**
+ * Fetches a grandmaster-strength move from Stockfish Online (depth 14) for Impossible mode,
+ * gracefully falling back to our local 3-ply alpha-beta engine when offline.
+ */
+export async function fetchStockfishMove(
+  state: ChessState,
+  depth = 14
+): Promise<{ move: ChessMove; evalText?: string; source: 'stockfish' | 'local' } | null> {
+  const legal = getLegalMoves(state);
+  if (legal.length === 0) return null;
+
+  for (const m of legal) {
+    if (getGameStatus(applyMove(state, m)) === 'checkmate') {
+      return { move: m, evalText: 'Mate en 1', source: 'stockfish' };
+    }
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const fen = stateToFen(state);
+    const url = `https://stockfish.online/api/s/v2.php?fen=${encodeURIComponent(fen)}&depth=${depth}`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error('HTTP');
+    const data = (await res.json()) as {
+      success?: boolean;
+      bestmove?: string;
+      evaluation?: number | null;
+      mate?: number | null;
+    };
+    const rawBest = typeof data.bestmove === 'string' ? data.bestmove : '';
+    const uciToken = rawBest.replace(/^bestmove\s+/i, '').split(/\s+/)[0] ?? '';
+    const parsed = parseUciMove(state, uciToken);
+    if (data.success && parsed) {
+      const evalText =
+        typeof data.mate === 'number'
+          ? `Mate en ${Math.abs(data.mate)}`
+          : typeof data.evaluation === 'number'
+            ? `${data.evaluation >= 0 ? '+' : ''}${data.evaluation.toFixed(1)}`
+            : undefined;
+      return { move: parsed, evalText, source: 'stockfish' };
+    }
+  } catch {
+    // Offline fallback below
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const fallback = chooseBotMove(state, 'hard');
+  return fallback ? { move: fallback, evalText: 'Local', source: 'local' } : null;
+}
+
+export function encodeChessChallenge(fen: string, fromName: string): string {
+  const safeName = fromName.replace(/[|\n\r]/g, ' ').trim().slice(0, 20) || 'Amigo';
+  return `PCHG|${safeName}|${fen}`;
+}
+
+export function decodeChessChallenge(raw: string): { fen: string; fromName: string } | null {
+  const match = raw.match(/PCHG\|([^|\n\r]{1,24})\|([^\n\r]+)/);
+  if (!match) return null;
+  const fromName = match[1].trim() || 'Rival';
+  const fen = match[2].trim();
+  const parts = fen.split(/\s+/);
+  if (parts.length < 2 || parts[0].split('/').length !== 8) return null;
+  return { fromName, fen };
 }
 
 export const POUCHESS_PUZZLES: PouchessPuzzle[] = [

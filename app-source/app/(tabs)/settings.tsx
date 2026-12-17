@@ -273,35 +273,46 @@ export default function SettingsScreen() {
         <Text style={[s.title, { color: theme.textPrimary }]}>{t('settings.title')}</Text>
         <Text style={[s.sub, { color: theme.textSecondary }]}>{t('settings.subtitle')}</Text>
 
-        <Pressable
-          onPress={() => { hapticSelection(); setPaywallFeature('general'); }}
-          style={[s.proCard, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}
-        >
-          <View style={[s.proIcon, { backgroundColor: theme.accent }]}>
-            <Crown size={18} color={theme.textOnAccent} strokeWidth={2.4} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[s.prefTitle, { color: theme.textPrimary }]}>
-              {t('settings.proTitle')}{isPro && proPlan ? ` · ${t(`paywall.${proPlan}`)}` : ''}
-            </Text>
-            <Text style={[s.prefSub, { color: theme.textSecondary }]}>
-              {isPro ? t('settings.proActiveSub') : t('settings.proFreeSub')}
-            </Text>
-          </View>
-          {isPro ? (
-            <Check size={18} color={theme.accent} strokeWidth={2.6} />
-          ) : (
+        {!isPro && (
+          <Pressable
+            onPress={() => { hapticSelection(); setPaywallFeature('general'); }}
+            style={[s.proCard, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}
+          >
+            <View style={[s.proIcon, { backgroundColor: theme.accent }]}>
+              <Crown size={18} color={theme.textOnAccent} strokeWidth={2.4} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.prefTitle, { color: theme.textPrimary }]}>
+                {t('settings.proTitle')}
+              </Text>
+              <Text style={[s.prefSub, { color: theme.textSecondary }]}>
+                {t('settings.proFreeSub')}
+              </Text>
+            </View>
             <View style={[s.proCta, { backgroundColor: theme.accent }]}>
               <Text style={[s.proCtaTxt, { color: theme.textOnAccent }]}>{t('settings.proManage')}</Text>
             </View>
-          )}
-        </Pressable>
+          </Pressable>
+        )}
 
         <Pressable
           onPress={() => { hapticSelection(); setProfileModalOpen(true); }}
-          style={[s.profileCard, { backgroundColor: theme.surfaceTint, borderColor: theme.hairline }]}
+          style={[
+            s.profileCard,
+            { backgroundColor: theme.surfaceTint, borderColor: isPro ? theme.accentBorder : theme.hairline },
+            !isPro && { marginTop: Space.sm },
+            isPro && { marginTop: Space.lg },
+          ]}
         >
-          <View style={[s.profileAvatar, { backgroundColor: userProfile.avatarColor }]}>
+          <View
+            style={[
+              s.profileAvatar,
+              { backgroundColor: userProfile.avatarColor },
+              isPro && userProfile.avatarFrame === 'gold' && { borderWidth: 2.5, borderColor: '#F5C542' },
+              isPro && userProfile.avatarFrame === 'neon' && { borderWidth: 2.5, borderColor: '#00B8FF' },
+              isPro && userProfile.avatarFrame === 'accent' && { borderWidth: 2.5, borderColor: theme.accent },
+            ]}
+          >
             {userProfile.avatarUri ? (
               <Image source={{ uri: userProfile.avatarUri }} style={s.profileAvatarImg} />
             ) : (
@@ -309,13 +320,29 @@ export default function SettingsScreen() {
             )}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[s.prefTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {userProfile.signedIn ? userProfile.displayName : 'Tu perfil y cuenta'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <Text
+                style={[
+                  s.prefTitle,
+                  { color: isPro && userProfile.nameColor ? userProfile.nameColor : theme.textPrimary },
+                ]}
+                numberOfLines={1}
+              >
+                {userProfile.signedIn ? userProfile.displayName : t('profile.cardTitle')}
+              </Text>
+              {isPro && (
+                <View style={[s.proInlinePill, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}>
+                  <Crown size={10} color={theme.accent} strokeWidth={2.5} />
+                  <Text style={[s.proInlineTxt, { color: theme.accent }]}>
+                    {userProfile.badgeTitle || 'PRO'}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text style={[s.prefSub, { color: theme.textSecondary }]} numberOfLines={1}>
               {userProfile.signedIn
                 ? `@${userProfile.handle}${userProfile.bio ? ` · ${userProfile.bio}` : ''}`
-                : 'Añade foto de perfil, @usuario y privacidad'}
+                : t('profile.cardSubEmpty')}
             </Text>
           </View>
           <ChevronRight size={17} color={theme.textMuted} />
@@ -699,6 +726,11 @@ export default function SettingsScreen() {
       />
       <ProfileModal
         visible={profileModalOpen}
+        isPro={isPro}
+        onRequirePro={(f) => {
+          setProfileModalOpen(false);
+          setPaywallFeature(f);
+        }}
         onClose={() => setProfileModalOpen(false)}
       />
 
@@ -861,7 +893,9 @@ const s = StyleSheet.create({
   proCtaTxt: { fontSize: 12, fontWeight: '800' },
   proBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radii.pill, borderWidth: 1, marginLeft: 'auto' },
   proBadgeTxt: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.6 },
-  profileCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: Space.md + 2, borderRadius: Radii.card, borderWidth: 1, marginTop: Space.sm, marginBottom: Space.md },
+  proInlinePill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: Radii.pill, borderWidth: 1 },
+  proInlineTxt: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.5 },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: Space.md + 2, borderRadius: Radii.card, borderWidth: 1, marginBottom: Space.md },
   profileAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   profileAvatarImg: { width: 42, height: 42 },
   profileInitial: { fontSize: 17, fontWeight: '800', color: '#07100D' },

@@ -16,7 +16,9 @@ export type ProFeatureKey =
   | 'advanced_analytics'
   | 'discreet_mode'
   | 'csv_and_restore'
-  | 'unlimited_circles';
+  | 'unlimited_circles'
+  | 'pro_profile'
+  | 'pouchess_pro';
 
 export interface ProPlanSpec {
   id: ProPlanId;
@@ -93,6 +95,14 @@ export const FEATURE_CONTEXT_COPY: Record<
   unlimited_circles: {
     es: 'Gratis incluye 1 círculo con hasta 3 amigos. Pro desbloquea círculos ilimitados y hasta 12 miembros.',
     en: 'Free includes 1 circle with up to 3 friends. Pro unlocks unlimited circles and up to 12 members.',
+  },
+  pro_profile: {
+    es: 'Personaliza el color de tu nombre, marco dorado/neón e insignia exclusiva con Pouchable Pro.',
+    en: 'Customize your display name color, gold/neon avatar frame, and custom badge with Pouchable Pro.',
+  },
+  pouchess_pro: {
+    es: 'Desbloquea el modo Imposible con Stockfish real y tableros premium de Madera y Obsidiana con Pro.',
+    en: 'Unlock Impossible mode powered by Stockfish plus Wood & Obsidian boards with Pouchable Pro.',
   },
 };
 

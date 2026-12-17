@@ -468,12 +468,12 @@ export default function ProgressScreen() {
               <Crown size={16} color={theme.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[s.pouchessTitle, { color: theme.textPrimary }]}>Pouchess · Vence el antojo</Text>
+              <Text style={[s.pouchessTitle, { color: theme.textPrimary }]}>{t('pouchess.title')}</Text>
               <Text style={[s.pouchessSub, { color: theme.textSecondary }]}>
-                Reto de ajedrez rápido (3 min) · {pouchessStats.puzzlesSolved} superados
+                {t('pouchess.subtitle')} · {pouchessStats.puzzlesSolved} superados
               </Text>
             </View>
-            <Text style={[s.pouchessCta, { color: theme.accent }]}>Jugar</Text>
+            <Text style={[s.pouchessCta, { color: theme.accent }]}>{t('pouchess.play')}</Text>
           </Pressable>
         </View>
 
@@ -482,7 +482,7 @@ export default function ProgressScreen() {
           <View style={s.rowBetween}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
               <Users size={16} color={theme.accent} />
-              <Text style={[s.secLbl, { color: theme.textPrimary }]}>Círculos de apoyo</Text>
+              <Text style={[s.secLbl, { color: theme.textPrimary }]}>{t('circles.title')}</Text>
             </View>
             <Text style={[s.badgeTxt, { color: theme.accent }]}>{cleanStreakLabel}</Text>
           </View>
@@ -497,7 +497,7 @@ export default function ProgressScreen() {
           >
             <Users size={15} color={theme.accent} strokeWidth={2.2} />
             <Text style={[s.resistTxt, { color: theme.textPrimary }]}>
-              {circles.length > 0 ? 'Ver círculo' : 'Crear círculo'}
+              {circles.length > 0 ? t('circles.view') : t('circles.create')}
             </Text>
           </Pressable>
         </View>
@@ -716,6 +716,11 @@ export default function ProgressScreen() {
       />
       <PouchessModal
         visible={pouchessOpen}
+        isPro={isPro}
+        onRequirePro={(f) => {
+          setPouchessOpen(false);
+          setPaywallFeature(f);
+        }}
         onClose={() => setPouchessOpen(false)}
       />
       <CirclesModal

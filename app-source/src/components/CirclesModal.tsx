@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import {
+  Crown,
   Flag,
   HeartHandshake,
   Lock,
@@ -32,6 +33,7 @@ import {
 import { FREE_LIMITS, ProFeatureKey } from '../config/entitlements';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
+import { useT } from '../i18n/translations';
 import { CircleMember, usePouchStore } from '../store/usePouchStore';
 import { Palette, Radii, Space } from '../theme/tokens';
 import {
@@ -58,6 +60,7 @@ const SAMPLE_FRIENDS: { name: string; handle: string; bio: string; color: string
 export const CirclesModal: React.FC<Props> = ({ visible, onRequirePro, onClose }) => {
   const insets = useSafeAreaInsets();
   const theme = useAppTheme();
+  const { t } = useT();
   const { sheetAnimatedStyle, dragHandlers, handleScrollEndDrag } = useSwipeDownSheet(visible, onClose);
 
   const isPro = usePouchStore((st) => st.isPro);
@@ -258,7 +261,7 @@ export const CirclesModal: React.FC<Props> = ({ visible, onRequirePro, onClose }
                   <Users size={15} color={theme.accent} />
                   <Text style={[s.eyebrow, { color: theme.accent }]}>APOYO ENTRE AMIGOS · +18</Text>
                 </View>
-                <Text style={[s.title, { color: theme.textPrimary }]}>Círculos de apoyo</Text>
+                <Text style={[s.title, { color: theme.textPrimary }]}>{t('circles.title')}</Text>
               </View>
               <Pressable
                 onPress={handleStartCreate}
@@ -371,7 +374,7 @@ export const CirclesModal: React.FC<Props> = ({ visible, onRequirePro, onClose }
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: Space.md }}>
                     <Pressable onPress={() => void handleShareMyCode()} style={[s.primaryBtn, { flex: 1, backgroundColor: theme.accent }]}>
                       <Share2 size={15} color={theme.textOnAccent} />
-                      <Text style={[s.primaryBtnTxt, { color: theme.textOnAccent }]}>Enviar mi progreso</Text>
+                      <Text style={[s.primaryBtnTxt, { color: theme.textOnAccent }]}>{t('circles.shareProgress')}</Text>
                     </Pressable>
                     <Pressable onPress={handleAddSampleFriend} style={[s.ghostBtn, { borderColor: theme.hairlineStrong }]}>
                       <Sparkles size={14} color={theme.accent} />
@@ -415,7 +418,15 @@ export const CirclesModal: React.FC<Props> = ({ visible, onRequirePro, onClose }
                             <View style={[s.rankBadge, { backgroundColor: idx === 0 ? theme.accentSoft : theme.surface3 }]}>
                               <Text style={[s.rankTxt, { color: idx === 0 ? theme.accent : theme.textSecondary }]}>#{idx + 1}</Text>
                             </View>
-                            <View style={[s.avatar, { backgroundColor: m.avatarColor }]}>
+                            <View
+                              style={[
+                                s.avatar,
+                                { backgroundColor: m.avatarColor },
+                                m.isMe && isPro && userProfile.avatarFrame === 'gold' && { borderWidth: 2, borderColor: '#F5C542' },
+                                m.isMe && isPro && userProfile.avatarFrame === 'neon' && { borderWidth: 2, borderColor: '#00B8FF' },
+                                m.isMe && isPro && userProfile.avatarFrame === 'accent' && { borderWidth: 2, borderColor: theme.accent },
+                              ]}
+                            >
                               {m.avatarUri ? (
                                 <Image source={{ uri: m.avatarUri }} style={s.avatarImg} />
                               ) : (
@@ -423,9 +434,18 @@ export const CirclesModal: React.FC<Props> = ({ visible, onRequirePro, onClose }
                               )}
                             </View>
                             <View style={{ flex: 1 }}>
-                              <Text style={[s.memberName, { color: theme.textPrimary }]} numberOfLines={1}>
-                                {m.displayName}{m.isMe ? ' (Tú)' : ''}{m.isExample ? ' · Demo' : ''}
-                              </Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                                <Text
+                                  style={[
+                                    s.memberName,
+                                    { color: m.isMe && isPro && userProfile.nameColor ? userProfile.nameColor : theme.textPrimary },
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {m.displayName}{m.isMe ? ' (Tú)' : ''}{m.isExample ? ' · Demo' : ''}
+                                </Text>
+                                {m.isMe && isPro && <Crown size={11} color={theme.accent} />}
+                              </View>
                               <Text style={[s.memberHandle, { color: theme.textMuted }]} numberOfLines={1}>
                                 @{m.handle}{m.bio ? ` · ${m.bio}` : ''}
                               </Text>
@@ -468,7 +488,7 @@ export const CirclesModal: React.FC<Props> = ({ visible, onRequirePro, onClose }
                             >
                               <HeartHandshake size={14} color={theme.accent} />
                               <Text style={[s.nudgeTxt, { color: theme.accent }]}>
-                                Dar ánimo{m.nudgesReceived > 0 ? ` (${m.nudgesReceived})` : ''}
+                                {t('circles.nudge')}{m.nudgesReceived > 0 ? ` (${m.nudgesReceived})` : ''}
                               </Text>
                             </Pressable>
                             <View style={{ flexDirection: 'row', gap: 12 }}>

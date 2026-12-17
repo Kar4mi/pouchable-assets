@@ -20,29 +20,57 @@ import * as Haptics from 'expo-haptics';
 import {
   Camera,
   Check,
+  Crown,
+  Lock,
   LogIn,
   LogOut,
   ShieldCheck,
+  Sparkles,
   Trash2,
-  UserCheck,
   X,
 } from 'lucide-react-native';
+import { ProFeatureKey } from '../config/entitlements';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
-import { usePouchStore } from '../store/usePouchStore';
+import { useT } from '../i18n/translations';
+import { UserProfile, usePouchStore } from '../store/usePouchStore';
 import { Palette, Radii, Space } from '../theme/tokens';
 import { hapticNotify, hapticSelection } from '../utils/haptics';
 
 interface Props {
   visible: boolean;
+  isPro?: boolean;
+  onRequirePro?: (feature: ProFeatureKey) => void;
   onClose: () => void;
 }
 
 const AVATAR_COLORS = ['#00E5A0', '#00B8FF', '#A855F7', '#EC4899', '#F59E0B', '#EF4444'];
+const NAME_COLORS: (string | undefined)[] = [
+  undefined,
+  '#00E5A0',
+  '#00B8FF',
+  '#F5C542',
+  '#EC4899',
+  '#A855F7',
+  '#FF6B6B',
+];
+const AVATAR_FRAMES: { id: NonNullable<UserProfile['avatarFrame']>; label: string; color?: string }[] = [
+  { id: 'none', label: 'Simple' },
+  { id: 'accent', label: 'Acento' },
+  { id: 'gold', label: 'Oro', color: '#F5C542' },
+  { id: 'neon', label: 'Neón', color: '#00B8FF' },
+];
+const BADGE_TITLES = ['PRO', 'En racha', 'Modo Zen', 'Gran Maestro', 'Sin tomas'];
 
-export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
+export const ProfileModal: React.FC<Props> = ({
+  visible,
+  isPro = false,
+  onRequirePro,
+  onClose,
+}) => {
   const insets = useSafeAreaInsets();
   const theme = useAppTheme();
+  const { t } = useT();
   const { sheetAnimatedStyle, dragHandlers, handleScrollEndDrag } = useSwipeDownSheet(visible, onClose);
 
   const userProfile = usePouchStore((st) => st.userProfile);
@@ -56,6 +84,11 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
   const [email, setEmail] = useState(userProfile.email ?? '');
   const [bio, setBio] = useState(userProfile.bio);
   const [avatarColor, setAvatarColor] = useState(userProfile.avatarColor);
+  const [nameColor, setNameColor] = useState<string | undefined>(userProfile.nameColor);
+  const [avatarFrame, setAvatarFrame] = useState<NonNullable<UserProfile['avatarFrame']>>(
+    userProfile.avatarFrame ?? 'none'
+  );
+  const [badgeTitle, setBadgeTitle] = useState<string | undefined>(userProfile.badgeTitle);
   const [shareDailyCount, setShareDailyCount] = useState(userProfile.shareDailyCount);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -66,6 +99,9 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
       setEmail(userProfile.email ?? '');
       setBio(userProfile.bio);
       setAvatarColor(userProfile.avatarColor);
+      setNameColor(userProfile.nameColor);
+      setAvatarFrame(userProfile.avatarFrame ?? 'none');
+      setBadgeTitle(userProfile.badgeTitle);
       setShareDailyCount(userProfile.shareDailyCount);
       setErrorMsg(null);
     }
@@ -110,6 +146,9 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
       email,
       bio,
       avatarColor,
+      nameColor: isPro ? nameColor : undefined,
+      avatarFrame: isPro ? avatarFrame : 'none',
+      badgeTitle: isPro ? badgeTitle : undefined,
       shareDailyCount,
     });
     if (!res.ok) {
@@ -129,7 +168,7 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
       'Eliminar cuenta y datos',
       'Se borrarán tu perfil, círculos de amigos, registros y latas de este dispositivo. Esta acción no se puede deshacer.',
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
           text: 'Eliminar todo',
           style: 'destructive',
@@ -143,7 +182,25 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
     );
   };
 
+  const guardPro = (cb: () => void) => {
+    if (!isPro) {
+      hapticSelection();
+      onRequirePro?.('pro_profile');
+      return;
+    }
+    hapticSelection();
+    cb();
+  };
+
   const initial = (displayName.trim()[0] || 'P').toUpperCase();
+  const frameBorderStyle =
+    isPro && avatarFrame === 'gold'
+      ? { borderWidth: 3, borderColor: '#F5C542' }
+      : isPro && avatarFrame === 'neon'
+        ? { borderWidth: 3, borderColor: '#00B8FF' }
+        : isPro && avatarFrame === 'accent'
+          ? { borderWidth: 3, borderColor: theme.accent }
+          : undefined;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -164,10 +221,13 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
             <View style={[s.grabber, { backgroundColor: theme.hairlineStrong }]} />
             <View style={s.head}>
               <View style={{ flex: 1 }}>
-                <Text style={[s.eyebrow, { color: theme.accent }]}>
-                  {userProfile.signedIn ? 'PERFIL ACTIVO · LOCAL-FIRST' : 'CUENTA PERSONAL'}
-                </Text>
-                <Text style={[s.title, { color: theme.textPrimary }]}>Tu perfil</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {isPro && <Crown size={13} color={theme.accent} />}
+                  <Text style={[s.eyebrow, { color: theme.accent }]}>
+                    {isPro ? 'POUCHABLE PRO' : userProfile.signedIn ? 'PERFIL ACTIVO · LOCAL-FIRST' : 'CUENTA PERSONAL'}
+                  </Text>
+                </View>
+                <Text style={[s.title, { color: theme.textPrimary }]}>{t('profile.title')}</Text>
               </View>
               <Pressable onPress={onClose} style={[s.closeBtn, { backgroundColor: theme.surface2 }]} hitSlop={8}>
                 <X size={18} color={theme.textSecondary} />
@@ -183,7 +243,7 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
           >
             {/* Avatar + photo picker */}
             <View style={[s.avatarCard, { backgroundColor: theme.surface2, borderColor: theme.hairline }]}>
-              <Pressable onPress={() => void handlePickPhoto()} style={[s.avatarCircle, { backgroundColor: avatarColor }]}>
+              <Pressable onPress={() => void handlePickPhoto()} style={[s.avatarCircle, { backgroundColor: avatarColor }, frameBorderStyle]}>
                 {userProfile.avatarUri ? (
                   <Image source={{ uri: userProfile.avatarUri }} style={s.avatarImg} />
                 ) : (
@@ -195,6 +255,23 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
               </Pressable>
 
               <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <Text
+                    style={[
+                      s.previewName,
+                      { color: isPro && nameColor ? nameColor : theme.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {displayName.trim() || 'Tú'}
+                  </Text>
+                  {isPro && (
+                    <View style={[s.proChip, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}>
+                      <Crown size={9} color={theme.accent} />
+                      <Text style={[s.proChipTxt, { color: theme.accent }]}>{badgeTitle || 'PRO'}</Text>
+                    </View>
+                  )}
+                </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Pressable onPress={() => void handlePickPhoto()} style={[s.photoBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}>
                     <Text style={[s.photoBtnTxt, { color: theme.accent }]}>
@@ -275,10 +352,89 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
               placeholderTextColor={theme.textMuted}
               maxLength={100}
               multiline
-              style={[s.input, { minHeight: 68, textAlignVertical: 'top', backgroundColor: theme.surface2, color: theme.textPrimary, borderColor: theme.hairline }]}
+              style={[s.input, { minHeight: 64, textAlignVertical: 'top', backgroundColor: theme.surface2, color: theme.textPrimary, borderColor: theme.hairline }]}
             />
 
             {errorMsg && <Text style={s.errTxt}>{errorMsg}</Text>}
+
+            {/* Pro Profile Customization */}
+            <View style={[s.proCustomBox, { backgroundColor: theme.surface2, borderColor: isPro ? theme.accentBorder : theme.hairline }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Sparkles size={14} color={theme.accent} />
+                  <Text style={[s.privTitle, { color: theme.textPrimary }]}>{t('profile.proSection')}</Text>
+                </View>
+                {!isPro && (
+                  <View style={[s.proChip, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}>
+                    <Lock size={9} color={theme.accent} />
+                    <Text style={[s.proChipTxt, { color: theme.accent }]}>PRO</Text>
+                  </View>
+                )}
+              </View>
+
+              <Text style={[s.subLbl, { color: theme.textSecondary }]}>Color del nombre</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                {NAME_COLORS.map((c, idx) => {
+                  const active = nameColor === c && isPro;
+                  return (
+                    <Pressable
+                      key={c ?? 'default'}
+                      onPress={() => guardPro(() => setNameColor(c))}
+                      style={[
+                        s.colorDot,
+                        { backgroundColor: c ?? theme.textPrimary, borderWidth: 1.5, borderColor: theme.hairlineStrong },
+                        active && { borderWidth: 2.5, borderColor: '#FFFFFF', transform: [{ scale: 1.12 }] },
+                      ]}
+                    >
+                      {idx === 0 && !c ? <View style={{ flex: 1 }} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={[s.subLbl, { color: theme.textSecondary }]}>Marco de avatar</Text>
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
+                {AVATAR_FRAMES.map((fr) => {
+                  const active = avatarFrame === fr.id && (isPro || fr.id === 'none');
+                  return (
+                    <Pressable
+                      key={fr.id}
+                      onPress={() => guardPro(() => setAvatarFrame(fr.id))}
+                      style={[
+                        s.optChip,
+                        { backgroundColor: theme.canvasTint, borderColor: theme.hairline },
+                        active && { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder },
+                      ]}
+                    >
+                      {fr.color && <View style={[s.miniDot, { backgroundColor: fr.color }]} />}
+                      <Text style={[s.optChipTxt, { color: active ? theme.accent : theme.textSecondary }]}>
+                        {fr.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={[s.subLbl, { color: theme.textSecondary }]}>Insignia visible</Text>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {BADGE_TITLES.map((bt) => {
+                  const active = (badgeTitle ?? 'PRO') === bt && isPro;
+                  return (
+                    <Pressable
+                      key={bt}
+                      onPress={() => guardPro(() => setBadgeTitle(bt))}
+                      style={[
+                        s.optChip,
+                        { backgroundColor: theme.canvasTint, borderColor: theme.hairline },
+                        active && { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder },
+                      ]}
+                    >
+                      <Text style={[s.optChipTxt, { color: active ? theme.accent : theme.textSecondary }]}>{bt}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
 
             {/* Privacy switch for Circles */}
             <View style={[s.privBox, { backgroundColor: theme.surface2, borderColor: theme.hairline }]}>
@@ -302,13 +458,21 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
             <Pressable onPress={handleSave} style={[s.saveBtn, { backgroundColor: theme.accent }]}>
               <Check size={18} color={theme.textOnAccent} strokeWidth={2.6} />
               <Text style={[s.saveTxt, { color: theme.textOnAccent }]}>
-                {userProfile.signedIn ? 'Guardar perfil' : 'Activar perfil y guardar'}
+                {userProfile.signedIn ? t('profile.save') : t('profile.activate')}
               </Text>
             </Pressable>
 
-            <Text style={[s.cloudHint, { color: theme.textMuted }]}>
-              Tu foto y perfil se guardan solo en tu móvil. Cuando conectes backend en la nube (Supabase / Sign in with Apple), este perfil se sincronizará automáticamente.
-            </Text>
+            {isPro && (
+              <Pressable
+                onPress={() => { hapticSelection(); onRequirePro?.('pro_profile'); }}
+                style={[s.manageProBtn, { borderColor: theme.hairlineStrong }]}
+              >
+                <Crown size={14} color={theme.accent} />
+                <Text style={[s.manageProTxt, { color: theme.textSecondary }]}>
+                  Pouchable Pro activo · Ver plan
+                </Text>
+              </Pressable>
+            )}
 
             <View style={s.accountActions}>
               {userProfile.signedIn ? (
@@ -337,7 +501,7 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
                 style={[s.secBtn, { backgroundColor: 'rgba(239, 68, 68, 0.10)', borderColor: 'rgba(239, 68, 68, 0.30)' }]}
               >
                 <Trash2 size={15} color={Palette.crimson} />
-                <Text style={[s.secBtnTxt, { color: Palette.crimson }]}>Eliminar cuenta</Text>
+                <Text style={[s.secBtnTxt, { color: Palette.crimson }]}>{t('profile.deleteAccount')}</Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -346,9 +510,6 @@ export const ProfileModal: React.FC<Props> = ({ visible, onClose }) => {
     </Modal>
   );
 };
-
-// Keep UserCheck referenced or export-safe
-void UserCheck;
 
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(5, 6, 9, 0.8)', justifyContent: 'flex-end' },
@@ -388,12 +549,20 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photoBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, borderWidth: 1 },
+  previewName: { fontSize: 15, fontWeight: '800' },
+  proChip: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, borderWidth: 1 },
+  proChipTxt: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.4 },
+  photoBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 99, borderWidth: 1 },
   photoBtnTxt: { fontSize: 12, fontWeight: '700' },
   colorDot: { width: 22, height: 22, borderRadius: 11 },
   lbl: { fontSize: 12, fontWeight: '600', marginBottom: 5, marginTop: 10 },
+  subLbl: { fontSize: 11.5, fontWeight: '600', marginBottom: 6 },
   input: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
   errTxt: { color: Palette.crimson, fontSize: 12, fontWeight: '600', marginTop: 8 },
+  proCustomBox: { padding: 13, borderRadius: 16, borderWidth: 1, marginTop: Space.md },
+  optChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, borderWidth: 1 },
+  optChipTxt: { fontSize: 11.5, fontWeight: '700' },
+  miniDot: { width: 7, height: 7, borderRadius: 3.5 },
   privBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -414,7 +583,17 @@ const s = StyleSheet.create({
     marginTop: Space.lg,
   },
   saveTxt: { fontSize: 15, fontWeight: '800' },
-  cloudHint: { fontSize: 11.5, lineHeight: 16, textAlign: 'center', marginTop: Space.sm },
+  manageProBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: Space.sm,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  manageProTxt: { fontSize: 12, fontWeight: '700' },
   accountActions: { flexDirection: 'row', gap: 10, marginTop: Space.md },
   secBtn: {
     flex: 1,
