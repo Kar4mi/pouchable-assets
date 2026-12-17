@@ -162,8 +162,8 @@ const BrandTile = React.memo<BrandTileProps>(({ brand, count, product, selected,
         easing: Easing.out(Easing.cubic),
       });
       scale.value = withSequence(
-        withTiming(0.94, { duration: 90 }),
-        withSpring(1, { damping: 14, stiffness: 260 })
+        withTiming(0.975, { duration: 75, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 150, easing: Easing.out(Easing.cubic) })
       );
       const t = setTimeout(() => setAnimating(false), 480);
       return () => clearTimeout(t);
@@ -853,7 +853,7 @@ const OnboardingContent: React.FC = () => {
               pointerEvents="box-none"
             >
               <Animated.View
-                entering={SlideInDown.springify().damping(24).stiffness(240)}
+                entering={SlideInDown.duration(260).easing(Easing.out(Easing.cubic))}
                 style={[s.popupSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
               >
                 <View style={s.grabber} />
