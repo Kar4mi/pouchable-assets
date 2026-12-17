@@ -166,6 +166,7 @@ interface PouchState {
   currencySymbol: string;
   language: AppLanguage;
   themePreference: ThemePreference;
+  hasCustomizedTheme: boolean;
   hapticsEnabled: boolean;
   autoStartTimer: boolean;
   lowStockThreshold: number;
@@ -295,6 +296,7 @@ export const usePouchStore = create<PouchState>()(
       currencySymbol: '€',
       language: 'es',
       themePreference: DEFAULT_THEME_PREFERENCE,
+      hasCustomizedTheme: false,
       hapticsEnabled: true,
       autoStartTimer: true,
       lowStockThreshold: 3,
@@ -598,6 +600,7 @@ export const usePouchStore = create<PouchState>()(
             currencySymbol: nextCurrencySymbol ?? state.currencySymbol,
             language: parsedLang && validLangs.has(parsedLang) ? (parsedLang as AppLanguage) : state.language,
             themePreference: nextThemePref ?? state.themePreference,
+            hasCustomizedTheme: nextThemePref ? true : state.hasCustomizedTheme,
             hapticsEnabled: typeof parsed.hapticsEnabled === 'boolean' ? parsed.hapticsEnabled : state.hapticsEnabled,
             autoStartTimer: typeof parsed.autoStartTimer === 'boolean' ? parsed.autoStartTimer : state.autoStartTimer,
             lowStockThreshold: nextLowStock !== null ? Math.round(nextLowStock) : state.lowStockThreshold,
@@ -716,7 +719,11 @@ export const usePouchStore = create<PouchState>()(
         if (partial.hapticsEnabled !== undefined) {
           setHapticsEnabled(partial.hapticsEnabled);
         }
-        set((state) => ({ ...state, ...partial }));
+        set((state) => ({
+          ...state,
+          ...partial,
+          ...(partial.themePreference ? { hasCustomizedTheme: true } : {}),
+        }));
       },
 
       setProStatus: (isPro, proPlan = null) => set({ isPro, proPlan: isPro ? proPlan : null }),
@@ -748,6 +755,7 @@ export const usePouchStore = create<PouchState>()(
           currencySymbol: '€',
           language: 'es',
           themePreference: DEFAULT_THEME_PREFERENCE,
+          hasCustomizedTheme: false,
           hapticsEnabled: true,
           autoStartTimer: true,
           lowStockThreshold: 3,
@@ -843,6 +851,7 @@ export const usePouchStore = create<PouchState>()(
         currencySymbol: state.currencySymbol,
         language: state.language,
         themePreference: state.themePreference,
+        hasCustomizedTheme: state.hasCustomizedTheme,
         hapticsEnabled: state.hapticsEnabled,
         autoStartTimer: state.autoStartTimer,
         lowStockThreshold: state.lowStockThreshold,
@@ -870,7 +879,11 @@ export const usePouchStore = create<PouchState>()(
           cigarettePackPrice: persisted.cigarettePackPrice ?? 5.5,
           currencyCode: persisted.currencyCode ?? 'EUR',
           language: persisted.language ?? 'es',
-          themePreference: persisted.themePreference ?? DEFAULT_THEME_PREFERENCE,
+          hasCustomizedTheme: persisted.hasCustomizedTheme ?? false,
+          themePreference:
+            persisted.hasCustomizedTheme && persisted.themePreference
+              ? persisted.themePreference
+              : DEFAULT_THEME_PREFERENCE,
           hapticsEnabled: persisted.hapticsEnabled ?? true,
           autoStartTimer: persisted.autoStartTimer ?? true,
           lowStockThreshold: persisted.lowStockThreshold ?? 3,

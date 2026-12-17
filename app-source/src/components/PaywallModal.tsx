@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -26,6 +27,7 @@ import { Radii, Space } from '../theme/tokens';
 import { hapticNotify, hapticSelection } from '../utils/haptics';
 import { purchaseProPlan, restoreProPurchases } from '../utils/purchases';
 import { LegalModal, LegalTab } from './LegalModal';
+import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
 
 interface Props {
   visible: boolean;
@@ -64,6 +66,10 @@ export const PaywallModal: React.FC<Props> = ({ visible, featureContext, onClose
     setLegalTab(null);
     onClose();
   };
+  const { sheetAnimatedStyle, dragHandlers, handleScrollEndDrag } = useSwipeDownSheet(
+    visible && !legalTab,
+    handleClose
+  );
 
   const isEs = language === 'es';
   const benefits = isEs ? BENEFITS_ES : BENEFITS_EN;
@@ -122,8 +128,8 @@ export const PaywallModal: React.FC<Props> = ({ visible, featureContext, onClose
     <>
       <Modal visible={visible && !legalTab} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
+        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        <Animated.View
           style={[
             s.sheet,
             {
@@ -131,6 +137,7 @@ export const PaywallModal: React.FC<Props> = ({ visible, featureContext, onClose
               borderColor: theme.hairlineStrong,
               paddingBottom: Math.max(insets.bottom, Space.lg),
             },
+            sheetAnimatedStyle,
           ]}
         >
           <Svg style={s.ambientSvg} width="100%" height={220} pointerEvents="none">
@@ -148,23 +155,25 @@ export const PaywallModal: React.FC<Props> = ({ visible, featureContext, onClose
             <Rect x="0" y="0" width="100%" height="220" fill="url(#paywallGlow2)" />
           </Svg>
 
-          <View style={[s.grabber, { backgroundColor: theme.hairlineStrong }]} />
+          <View {...dragHandlers}>
+            <View style={[s.grabber, { backgroundColor: theme.hairlineStrong }]} />
 
-          <View style={s.topRow}>
-            <View style={[s.crownBadge, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}>
-              <Crown size={18} color={theme.accent} strokeWidth={2.3} />
-              <Text style={[s.crownTxt, { color: theme.accent }]}>POUCHABLE PRO</Text>
+            <View style={s.topRow}>
+              <View style={[s.crownBadge, { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder }]}>
+                <Crown size={18} color={theme.accent} strokeWidth={2.3} />
+                <Text style={[s.crownTxt, { color: theme.accent }]}>POUCHABLE PRO</Text>
+              </View>
+              <Pressable
+                onPress={handleClose}
+                style={[s.closeBtn, { backgroundColor: theme.surface2 }]}
+                hitSlop={8}
+              >
+                <X size={18} color={theme.textSecondary} />
+              </Pressable>
             </View>
-            <Pressable
-              onPress={onClose}
-              style={[s.closeBtn, { backgroundColor: theme.surface2 }]}
-              hitSlop={8}
-            >
-              <X size={18} color={theme.textSecondary} />
-            </Pressable>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }} onScrollEndDrag={handleScrollEndDrag}>
             <Text style={[s.title, { color: theme.textPrimary }]}>{t('paywall.title')}</Text>
             <Text style={[s.subtitle, { color: theme.textSecondary }]}>{contextCopy}</Text>
 
@@ -276,7 +285,7 @@ export const PaywallModal: React.FC<Props> = ({ visible, featureContext, onClose
                 : 'Cancel anytime via App Store or Google Play. Subscriptions auto-renew unless canceled at least 24h before renewal.'}
             </Text>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
     <LegalModal

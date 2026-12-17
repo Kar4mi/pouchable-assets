@@ -48,9 +48,9 @@ export interface BrandTheme {
 }
 
 export const DEFAULT_THEME_PREFERENCE: ThemePreference = {
-  mode: 'dynamic',
+  mode: 'preset',
   presetId: 'mint',
-  atmosphere: 'vivid',
+  atmosphere: 'subtle',
 };
 
 export const SIMPLE_THEMES: {

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Animated as RNAnimated,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -59,6 +60,7 @@ import { useT } from '../../src/i18n/translations';
 import { hapticImpact, hapticNotify, hapticSelection } from '../../src/utils/haptics';
 import { FREE_LIMITS, ProFeatureKey } from '../../src/config/entitlements';
 import { PaywallModal } from '../../src/components/PaywallModal';
+import { useSwipeDownSheet } from '../../src/hooks/useSwipeDownSheet';
 
 const FLAVOR_FAMILIES: FlavorFamily[] = ['Menta', 'Frutal', 'Cítrico', 'Café/Cola', 'Picante', 'Tabaco'];
 const FORMAT_OPTIONS: { format: PouchFormat; weight: number }[] = [
@@ -210,6 +212,18 @@ export default function TinsScreen() {
   const [priceInput, setPriceInput] = useState('');
   const [remainingInput, setRemainingInput] = useState('');
   const [deletedTin, setDeletedTin] = useState<{ tin: ActiveTin; wasSelected: boolean } | null>(null);
+
+  const catalogSheet = useSwipeDownSheet(activeSheet === 'catalog', () => setActiveSheet('none'));
+  const finishedSheet = useSwipeDownSheet(activeSheet === 'finished', () => setActiveSheet('none'));
+  const openTinSheet = useSwipeDownSheet(activeSheet === 'openTin' && !!modalProduct, () => {
+    setModalProduct(null);
+    setActiveSheet('catalog');
+  });
+  const customSheet = useSwipeDownSheet(activeSheet === 'custom', () => setActiveSheet('catalog'));
+  const editTinSheet = useSwipeDownSheet(activeSheet === 'editTin' && !!editingTin, () => {
+    setEditingTin(null);
+    setActiveSheet('none');
+  });
 
   const [customBrand, setCustomBrand] = useState('');
   const [customName, setCustomName] = useState('');
@@ -842,7 +856,17 @@ export default function TinsScreen() {
       >
         <View style={s.sheetBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setActiveSheet('none')} />
-          <View style={[s.fullSheet, { backgroundColor: screenTheme.surfaceTint, borderColor: screenTheme.hairlineStrong, paddingBottom: Math.max(insets.bottom, Space.md) }]}>
+          <RNAnimated.View
+            style={[
+              s.fullSheet,
+              {
+                backgroundColor: screenTheme.surfaceTint,
+                borderColor: screenTheme.hairlineStrong,
+                paddingBottom: Math.max(insets.bottom, Space.md),
+              },
+              catalogSheet.sheetAnimatedStyle,
+            ]}
+          >
             <Svg style={s.sheetAmbientSvg} width="100%" height={180} pointerEvents="none">
               <Defs>
                 <RadialGradient id="catalogGlow" cx="50%" cy="0%" r="75%">
@@ -853,30 +877,32 @@ export default function TinsScreen() {
               <Rect x="0" y="0" width="100%" height="180" fill="url(#catalogGlow)" />
             </Svg>
 
-            <View style={[s.grabber, { backgroundColor: screenTheme.hairlineStrong }]} />
-            <View style={s.fullSheetHead}>
-              <View>
-                <Text style={[s.fullSheetTitle, { color: screenTheme.textPrimary }]}>{t('tins.openTin')}</Text>
-                <Text style={[s.fullSheetSub, { color: screenTheme.textSecondary }]}>
-                  {downloadedBrands.length === 0
-                    ? 'Elige tus marcas para empezar'
-                    : `${filteredCatalog.length} ${filteredCatalog.length === 1 ? 'producto disponible' : 'productos disponibles'}`}
-                </Text>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Pressable
-                  onPress={() => {
-                    hapticSelection();
-                    setActiveSheet('brands');
-                  }}
-                  style={[s.manageBrandsBtn, { backgroundColor: screenTheme.surface2, borderColor: screenTheme.hairline }]}
-                >
-                  <Layers size={15} color={activeCatalogTheme.accent} />
-                  <Text style={[s.manageBrandsTxt, { color: screenTheme.textPrimary }]}>{t('tins.brands')}</Text>
-                </Pressable>
-                <Pressable onPress={() => setActiveSheet('none')} style={[s.closeBtn, { backgroundColor: screenTheme.surface2 }]} hitSlop={8}>
-                  <X size={18} color={screenTheme.textSecondary} />
-                </Pressable>
+            <View {...catalogSheet.dragHandlers}>
+              <View style={[s.grabber, { backgroundColor: screenTheme.hairlineStrong }]} />
+              <View style={s.fullSheetHead}>
+                <View>
+                  <Text style={[s.fullSheetTitle, { color: screenTheme.textPrimary }]}>{t('tins.openTin')}</Text>
+                  <Text style={[s.fullSheetSub, { color: screenTheme.textSecondary }]}>
+                    {downloadedBrands.length === 0
+                      ? 'Elige tus marcas para empezar'
+                      : `${filteredCatalog.length} ${filteredCatalog.length === 1 ? 'producto disponible' : 'productos disponibles'}`}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Pressable
+                    onPress={() => {
+                      hapticSelection();
+                      setActiveSheet('brands');
+                    }}
+                    style={[s.manageBrandsBtn, { backgroundColor: screenTheme.surface2, borderColor: screenTheme.hairline }]}
+                  >
+                    <Layers size={15} color={activeCatalogTheme.accent} />
+                    <Text style={[s.manageBrandsTxt, { color: screenTheme.textPrimary }]}>{t('tins.brands')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setActiveSheet('none')} style={[s.closeBtn, { backgroundColor: screenTheme.surface2 }]} hitSlop={8}>
+                    <X size={18} color={screenTheme.textSecondary} />
+                  </Pressable>
+                </View>
               </View>
             </View>
 
@@ -1062,10 +1088,11 @@ export default function TinsScreen() {
                   windowSize={5}
                   removeClippedSubviews
                   keyboardShouldPersistTaps="handled"
+                  onScrollEndDrag={catalogSheet.handleScrollEndDrag}
                 />
               </>
             )}
-          </View>
+          </RNAnimated.View>
         </View>
       </Modal>
 
@@ -1091,16 +1118,22 @@ export default function TinsScreen() {
       >
         <View style={s.sheetBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setActiveSheet('none')} />
-          <View style={[s.finishedSheet, { paddingBottom: Math.max(insets.bottom, Space.lg) }]}>
-            <View style={s.grabber} />
-            <View style={s.fullSheetHead}>
-              <Text style={s.fullSheetTitle}>Latas terminadas ({finishedTins.length})</Text>
-              <Pressable onPress={() => setActiveSheet('none')} style={s.closeBtn} hitSlop={8}>
-                <X size={18} color={Palette.textSecondary} />
-              </Pressable>
+          <RNAnimated.View style={[s.finishedSheet, { paddingBottom: Math.max(insets.bottom, Space.lg) }, finishedSheet.sheetAnimatedStyle]}>
+            <View {...finishedSheet.dragHandlers}>
+              <View style={s.grabber} />
+              <View style={s.fullSheetHead}>
+                <Text style={s.fullSheetTitle}>Latas terminadas ({finishedTins.length})</Text>
+                <Pressable onPress={() => setActiveSheet('none')} style={s.closeBtn} hitSlop={8}>
+                  <X size={18} color={Palette.textSecondary} />
+                </Pressable>
+              </View>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+              onScrollEndDrag={finishedSheet.handleScrollEndDrag}
+            >
               {finishedTins.map((item) => {
                 const theme = resolveBrandTheme(item.product);
                 const tinImg = resolveTinImage(item.product, { allowRemote: false });
@@ -1158,7 +1191,7 @@ export default function TinsScreen() {
                 );
               })}
             </ScrollView>
-          </View>
+          </RNAnimated.View>
         </View>
       </Modal>
 
@@ -1180,7 +1213,18 @@ export default function TinsScreen() {
               setActiveSheet('catalog');
             }}
           />
-          <View style={[s.openConfirmSheet, { backgroundColor: screenTheme.surfaceTint, borderColor: screenTheme.hairlineStrong, paddingBottom: Math.max(insets.bottom, Space.lg) }]}>
+          <RNAnimated.View
+            {...openTinSheet.dragHandlers}
+            style={[
+              s.openConfirmSheet,
+              {
+                backgroundColor: screenTheme.surfaceTint,
+                borderColor: screenTheme.hairlineStrong,
+                paddingBottom: Math.max(insets.bottom, Space.lg),
+              },
+              openTinSheet.sheetAnimatedStyle,
+            ]}
+          >
             <Svg style={s.sheetAmbientSvg} width="100%" height={180} pointerEvents="none">
               <Defs>
                 <RadialGradient id="openConfirmGlow" cx="50%" cy="0%" r="80%">
@@ -1306,7 +1350,7 @@ export default function TinsScreen() {
               <Check size={18} color={modalTheme.textOnAccent} strokeWidth={2.7} />
               <Text style={[s.confirmTxt, { color: modalTheme.textOnAccent }]}>Añadir a rotación</Text>
             </Pressable>
-          </View>
+          </RNAnimated.View>
         </KeyboardAvoidingView>
       </Modal>
 
@@ -1318,7 +1362,8 @@ export default function TinsScreen() {
         onRequestClose={() => setActiveSheet('catalog')}
       >
         <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={s.sheet}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setActiveSheet('catalog')} />
+          <RNAnimated.View {...customSheet.dragHandlers} style={[s.sheet, customSheet.sheetAnimatedStyle]}>
             <View style={s.sheetHead}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.sheetEyebrow, { color: screenTheme.accent }]}>Catálogo personal</Text>
@@ -1403,7 +1448,7 @@ export default function TinsScreen() {
               <Plus size={18} color={Palette.textOnAccent} strokeWidth={2.5} />
               <Text style={s.confirmTxt}>Guardar y abrir lata</Text>
             </Pressable>
-          </View>
+          </RNAnimated.View>
         </KeyboardAvoidingView>
       </Modal>
 
@@ -1418,11 +1463,18 @@ export default function TinsScreen() {
         }}
       >
         <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              setEditingTin(null);
+              setActiveSheet('none');
+            }}
+          />
           {editingTin && (() => {
             const editTheme = resolveBrandTheme(editingTin.product);
             const editImg = resolveTinImage(editingTin.product, { allowRemote: true });
             return (
-              <View style={s.sheet}>
+              <RNAnimated.View {...editTinSheet.dragHandlers} style={[s.sheet, editTinSheet.sheetAnimatedStyle]}>
                 <View style={s.sheetHead}>
                   {editImg && <Image source={editImg} style={s.modalThumb} contentFit="contain" cachePolicy="memory-disk" transition={120} />}
                   <View style={{ flex: 1 }}>
@@ -1474,7 +1526,7 @@ export default function TinsScreen() {
                   <Check size={18} color={Palette.textOnAccent} strokeWidth={2.5} />
                   <Text style={s.confirmTxt}>Guardar cambios</Text>
                 </Pressable>
-              </View>
+              </RNAnimated.View>
             );
           })()}
         </KeyboardAvoidingView>

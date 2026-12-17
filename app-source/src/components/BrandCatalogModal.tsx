@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated as RNAnimated,
   FlatList,
   Modal,
   Pressable,
@@ -27,6 +28,7 @@ import { resolveBrandTheme } from '../theme/brandThemes';
 import { Palette, Radii, Space } from '../theme/tokens';
 import { FREE_LIMITS, ProFeatureKey } from '../config/entitlements';
 import { hapticImpact, hapticNotify, hapticSelection } from '../utils/haptics';
+import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -240,6 +242,7 @@ export const BrandCatalogModal: React.FC<Props> = ({
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const atFreeCap = !isPro && downloadedBrands.length >= FREE_LIMITS.maxDownloadedBrands;
+  const { sheetAnimatedStyle, dragHandlers, handleScrollEndDrag } = useSwipeDownSheet(visible, onClose);
 
   const downloadedSet = useMemo(() => new Set(downloadedBrands), [downloadedBrands]);
 
@@ -269,7 +272,7 @@ export const BrandCatalogModal: React.FC<Props> = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={[s.sheet, { paddingBottom: Math.max(insets.bottom, Space.lg) }]}>
+        <RNAnimated.View style={[s.sheet, { paddingBottom: Math.max(insets.bottom, Space.lg) }, sheetAnimatedStyle]}>
           <Svg style={s.ambientSvg} width="100%" height={180} pointerEvents="none">
             <Defs>
               <RadialGradient id="brandCatalogGlow" cx="50%" cy="0%" r="75%">
@@ -280,19 +283,21 @@ export const BrandCatalogModal: React.FC<Props> = ({
             <Rect x="0" y="0" width="100%" height="180" fill="url(#brandCatalogGlow)" />
           </Svg>
 
-          <View style={s.grabber} />
+          <View {...dragHandlers}>
+            <View style={s.grabber} />
 
-          <View style={s.head}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[s.eyebrow, { color: accentColor }]}>CATÁLOGO GLOBAL</Text>
-              <Text style={s.title}>Explorar marcas</Text>
-              <Text style={s.sub}>
-                Descarga tus fabricantes favoritos para abrir latas en segundos.
-              </Text>
+            <View style={s.head}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[s.eyebrow, { color: accentColor }]}>CATÁLOGO GLOBAL</Text>
+                <Text style={s.title}>Explorar marcas</Text>
+                <Text style={s.sub}>
+                  Descarga tus fabricantes favoritos para abrir latas en segundos.
+                </Text>
+              </View>
+              <Pressable onPress={onClose} style={s.closeBtn} hitSlop={8}>
+                <X size={18} color={Palette.textSecondary} />
+              </Pressable>
             </View>
-            <Pressable onPress={onClose} style={s.closeBtn} hitSlop={8}>
-              <X size={18} color={Palette.textSecondary} />
-            </Pressable>
           </View>
 
           <View style={s.searchBox}>
@@ -320,6 +325,7 @@ export const BrandCatalogModal: React.FC<Props> = ({
             contentContainerStyle={{ gap: 10, paddingBottom: 16 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            onScrollEndDrag={handleScrollEndDrag}
             renderItem={({ item }) => (
               <BrandCatalogTile
                 brand={item.brand}
@@ -339,7 +345,7 @@ export const BrandCatalogModal: React.FC<Props> = ({
               Listo · {downloadedBrands.length} {downloadedBrands.length === 1 ? 'marca' : 'marcas'}
             </Text>
           </Pressable>
-        </View>
+        </RNAnimated.View>
       </View>
     </Modal>
   );

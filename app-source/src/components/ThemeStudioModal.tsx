@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Animated as RNAnimated,
   Modal,
   Pressable,
   ScrollView,
@@ -28,6 +29,7 @@ import {
 } from '../theme/brandThemes';
 import { Radii, Space } from '../theme/tokens';
 import { hapticSelection } from '../utils/haptics';
+import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
 
 interface Props {
   visible: boolean;
@@ -60,6 +62,7 @@ export const ThemeStudioModal: React.FC<Props> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const [brandQuery, setBrandQuery] = useState('');
+  const { sheetAnimatedStyle, dragHandlers, handleScrollEndDrag } = useSwipeDownSheet(visible, onClose);
 
   const previewTheme = useMemo(
     () => resolveAppTheme(preference, activeProduct, false),
@@ -110,7 +113,7 @@ export const ThemeStudioModal: React.FC<Props> = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
+        <RNAnimated.View
           style={[
             s.sheet,
             {
@@ -118,6 +121,7 @@ export const ThemeStudioModal: React.FC<Props> = ({
               borderColor: previewTheme.hairlineStrong,
               paddingBottom: Math.max(insets.bottom, Space.lg),
             },
+            sheetAnimatedStyle,
           ]}
         >
           <Svg style={s.ambientSvg} width="100%" height={200} pointerEvents="none">
@@ -135,20 +139,22 @@ export const ThemeStudioModal: React.FC<Props> = ({
             <Rect x="0" y="0" width="100%" height="200" fill="url(#themeStudioGlow2)" />
           </Svg>
 
-          <View style={[s.grabber, { backgroundColor: previewTheme.hairlineStrong }]} />
+          <View {...dragHandlers}>
+            <View style={[s.grabber, { backgroundColor: previewTheme.hairlineStrong }]} />
 
-          <View style={s.head}>
-            <View>
-              <Text style={[s.eyebrow, { color: previewTheme.accent }]}>ESTUDIO VISUAL</Text>
-              <Text style={[s.title, { color: previewTheme.textPrimary }]}>Temas de la app</Text>
+            <View style={s.head}>
+              <View>
+                <Text style={[s.eyebrow, { color: previewTheme.accent }]}>ESTUDIO VISUAL</Text>
+                <Text style={[s.title, { color: previewTheme.textPrimary }]}>Temas de la app</Text>
+              </View>
+              <Pressable
+                onPress={onClose}
+                style={[s.closeBtn, { backgroundColor: previewTheme.surface2 }]}
+                hitSlop={8}
+              >
+                <X size={18} color={previewTheme.textSecondary} />
+              </Pressable>
             </View>
-            <Pressable
-              onPress={onClose}
-              style={[s.closeBtn, { backgroundColor: previewTheme.surface2 }]}
-              hitSlop={8}
-            >
-              <X size={18} color={previewTheme.textSecondary} />
-            </Pressable>
           </View>
 
           {/* Live 3-Color Can Preview Banner */}
@@ -224,6 +230,7 @@ export const ThemeStudioModal: React.FC<Props> = ({
             contentContainerStyle={{ paddingBottom: 16 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            onScrollEndDrag={handleScrollEndDrag}
           >
             {preference.mode === 'dynamic' && (
               <Animated.View
@@ -510,7 +517,7 @@ export const ThemeStudioModal: React.FC<Props> = ({
               })}
             </View>
           </View>
-        </View>
+        </RNAnimated.View>
       </View>
     </Modal>
   );

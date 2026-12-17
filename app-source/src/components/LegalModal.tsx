@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +14,7 @@ import { useAppTheme } from '../hooks/useAppTheme';
 import { useT } from '../i18n/translations';
 import { Radii, Space } from '../theme/tokens';
 import { hapticSelection } from '../utils/haptics';
+import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
 
 export type LegalTab = 'privacy' | 'terms' | 'health';
 
@@ -140,6 +142,7 @@ export const LegalModal: React.FC<Props> = ({ visible, initialTab = 'privacy', o
   const theme = useAppTheme();
   const { t, language } = useT();
   const [tab, setTab] = useState<LegalTab>(initialTab);
+  const { sheetAnimatedStyle, dragHandlers, handleScrollEndDrag } = useSwipeDownSheet(visible, onClose);
 
   useEffect(() => {
     if (visible) setTab(initialTab);
@@ -152,7 +155,7 @@ export const LegalModal: React.FC<Props> = ({ visible, initialTab = 'privacy', o
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
+        <Animated.View
           style={[
             s.sheet,
             {
@@ -160,18 +163,21 @@ export const LegalModal: React.FC<Props> = ({ visible, initialTab = 'privacy', o
               borderColor: theme.hairlineStrong,
               paddingBottom: Math.max(insets.bottom, Space.lg),
             },
+            sheetAnimatedStyle,
           ]}
         >
-          <View style={[s.grabber, { backgroundColor: theme.hairlineStrong }]} />
+          <View {...dragHandlers}>
+            <View style={[s.grabber, { backgroundColor: theme.hairlineStrong }]} />
 
-          <View style={s.head}>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.eyebrow, { color: theme.accent }]}>POUCHABLE · v1.0.0</Text>
-              <Text style={[s.title, { color: theme.textPrimary }]}>{t('legal.section')}</Text>
+            <View style={s.head}>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.eyebrow, { color: theme.accent }]}>POUCHABLE · v1.0.0</Text>
+                <Text style={[s.title, { color: theme.textPrimary }]}>{t('legal.section')}</Text>
+              </View>
+              <Pressable onPress={onClose} style={[s.closeBtn, { backgroundColor: theme.surface2 }]} hitSlop={8}>
+                <X size={18} color={theme.textSecondary} />
+              </Pressable>
             </View>
-            <Pressable onPress={onClose} style={[s.closeBtn, { backgroundColor: theme.surface2 }]} hitSlop={8}>
-              <X size={18} color={theme.textSecondary} />
-            </Pressable>
           </View>
 
           <View style={[s.tabsRow, { backgroundColor: theme.surface2 }]}>
@@ -199,7 +205,7 @@ export const LegalModal: React.FC<Props> = ({ visible, initialTab = 'privacy', o
             })}
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }} onScrollEndDrag={handleScrollEndDrag}>
             <Text style={[s.docTitle, { color: theme.textPrimary }]}>{activeDoc.title}</Text>
             <View style={{ gap: 14, marginTop: Space.md }}>
               {activeDoc.sections.map((sec) => (
@@ -210,7 +216,7 @@ export const LegalModal: React.FC<Props> = ({ visible, initialTab = 'privacy', o
               ))}
             </View>
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

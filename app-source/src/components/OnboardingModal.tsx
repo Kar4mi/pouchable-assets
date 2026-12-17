@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Animated as RNAnimated,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -52,6 +53,7 @@ import { usePouchStore } from '../store/usePouchStore';
 import { resolveBrandTheme } from '../theme/brandThemes';
 import { Palette, Radii, Space } from '../theme/tokens';
 import { useT } from '../i18n/translations';
+import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -362,6 +364,7 @@ const OnboardingContent: React.FC = () => {
   const [tinSearch, setTinSearch] = useState('');
   const [activeTinBrand, setActiveTinBrand] = useState<string>('ALL');
   const [selectedProducts, setSelectedProducts] = useState<Product[]>([]);
+  const onboardingSheet = useSwipeDownSheet(popupPhase !== 'closed', () => setPopupPhase('closed'));
 
   // Animated segmented toggle pill
   const [segWidth, setSegWidth] = useState(0);
@@ -854,26 +857,31 @@ const OnboardingContent: React.FC = () => {
             >
               <Animated.View
                 entering={SlideInDown.duration(260).easing(Easing.out(Easing.cubic))}
-                style={[s.popupSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
+                style={{ width: '100%', height: '86%' }}
               >
-                <View style={s.grabber} />
+                <RNAnimated.View
+                  style={[s.popupSheet, { flex: 1, height: '100%', paddingBottom: Math.max(insets.bottom, 16) }, onboardingSheet.sheetAnimatedStyle]}
+                >
 
                 {popupPhase === 'brands' ? (
                   <>
-                    <View style={s.popupHead}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.popupTitle}>Elige tus marcas</Text>
-                        <Text style={s.popupSub}>
-                          Toca las que usas para preparar tu catálogo al instante.
-                        </Text>
+                    <View {...onboardingSheet.dragHandlers}>
+                      <View style={s.grabber} />
+                      <View style={s.popupHead}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.popupTitle}>Elige tus marcas</Text>
+                          <Text style={s.popupSub}>
+                            Toca las que usas para preparar tu catálogo al instante.
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => setPopupPhase('closed')}
+                          style={s.closeBtn}
+                          hitSlop={8}
+                        >
+                          <X size={18} color={Palette.textSecondary} />
+                        </Pressable>
                       </View>
-                      <Pressable
-                        onPress={() => setPopupPhase('closed')}
-                        style={s.closeBtn}
-                        hitSlop={8}
-                      >
-                        <X size={18} color={Palette.textSecondary} />
-                      </Pressable>
                     </View>
 
                     <View style={s.searchBox}>
@@ -901,6 +909,7 @@ const OnboardingContent: React.FC = () => {
                       contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
                       showsVerticalScrollIndicator={false}
                       keyboardShouldPersistTaps="handled"
+                      onScrollEndDrag={onboardingSheet.handleScrollEndDrag}
                       initialNumToRender={15}
                       maxToRenderPerBatch={18}
                       windowSize={7}
@@ -933,30 +942,33 @@ const OnboardingContent: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <View style={s.popupHead}>
-                      <Pressable
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          setPopupPhase('brands');
-                        }}
-                        style={s.backBtn}
-                        hitSlop={8}
-                      >
-                        <ArrowLeft size={17} color={Palette.textPrimary} />
-                      </Pressable>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.popupTitle}>Latas abiertas ahora</Text>
-                        <Text style={s.popupSub}>
-                          Opcional: añade las que ya llevas encima.
-                        </Text>
+                    <View {...onboardingSheet.dragHandlers}>
+                      <View style={s.grabber} />
+                      <View style={s.popupHead}>
+                        <Pressable
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setPopupPhase('brands');
+                          }}
+                          style={s.backBtn}
+                          hitSlop={8}
+                        >
+                          <ArrowLeft size={17} color={Palette.textPrimary} />
+                        </Pressable>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.popupTitle}>Latas abiertas ahora</Text>
+                          <Text style={s.popupSub}>
+                            Opcional: añade las que ya llevas encima.
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => setPopupPhase('closed')}
+                          style={s.closeBtn}
+                          hitSlop={8}
+                        >
+                          <X size={18} color={Palette.textSecondary} />
+                        </Pressable>
                       </View>
-                      <Pressable
-                        onPress={() => setPopupPhase('closed')}
-                        style={s.closeBtn}
-                        hitSlop={8}
-                      >
-                        <X size={18} color={Palette.textSecondary} />
-                      </Pressable>
                     </View>
 
                     <View style={s.searchBox}>
@@ -1017,6 +1029,7 @@ const OnboardingContent: React.FC = () => {
                       contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
                       showsVerticalScrollIndicator={false}
                       keyboardShouldPersistTaps="handled"
+                      onScrollEndDrag={onboardingSheet.handleScrollEndDrag}
                       initialNumToRender={12}
                       maxToRenderPerBatch={16}
                       renderItem={renderTinItem}
@@ -1042,6 +1055,7 @@ const OnboardingContent: React.FC = () => {
                     </View>
                   </>
                 )}
+                </RNAnimated.View>
               </Animated.View>
             </KeyboardAvoidingView>
           </Animated.View>
