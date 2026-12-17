@@ -782,7 +782,7 @@ export default function SettingsScreen() {
       </Modal>
 
       <Modal visible={importVisible} transparent animationType="fade" onRequestClose={() => setImportVisible(false)}>
-        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={[s.sheet, { backgroundColor: theme.surfaceTint, borderColor: theme.hairlineStrong }]}>
             <View style={s.sheetHead}>
               <View style={{ flex: 1 }}>

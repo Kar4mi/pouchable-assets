@@ -575,7 +575,7 @@ export default function ProgressScreen() {
       </ScrollView>
 
       <Modal visible={taperModalOpen} transparent animationType="fade" onRequestClose={() => setTaperModalOpen(false)}>
-        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={[s.sheet, { backgroundColor: theme.surfaceTint, borderColor: theme.hairlineStrong }]}>
             <View style={s.rowBetween}>
               <View>

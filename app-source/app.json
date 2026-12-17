@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "com.pouchable.app",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#0B0D11",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

@@ -259,7 +259,7 @@ export default function TodayScreen() {
       </Modal>
 
       <Modal visible={historyVisible} transparent animationType="slide" onRequestClose={() => setHistoryVisible(false)}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <Pressable style={s.backdrop} onPress={() => setHistoryVisible(false)}>
             <Pressable style={[s.sheet, { maxHeight: '78%', backgroundColor: theme.surfaceTint, borderColor: theme.hairlineStrong }]} onPress={() => {}}>
               <View style={[s.grabber, { backgroundColor: theme.hairlineStrong }]} />

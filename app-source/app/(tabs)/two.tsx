@@ -1211,7 +1211,7 @@ export default function TinsScreen() {
           setActiveSheet('catalog');
         }}
       >
-        <KeyboardAvoidingView style={s.sheetBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.sheetBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => {
@@ -1367,7 +1367,7 @@ export default function TinsScreen() {
         animationType="fade"
         onRequestClose={() => setActiveSheet('catalog')}
       >
-        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setActiveSheet('catalog')} />
           <RNAnimated.View
             {...customSheet.dragHandlers}
@@ -1483,7 +1483,7 @@ export default function TinsScreen() {
           setActiveSheet('none');
         }}
       >
-        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => {

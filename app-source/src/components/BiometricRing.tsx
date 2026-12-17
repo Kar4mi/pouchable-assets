@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -82,7 +82,8 @@ export const BiometricRing: React.FC<Props> = ({
   discreetMode,
 }) => {
   const theme = useAppTheme();
-  const size = 200;
+  const { width } = useWindowDimensions();
+  const size = width < 360 ? 176 : 200;
   const strokeWidth = 12;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;

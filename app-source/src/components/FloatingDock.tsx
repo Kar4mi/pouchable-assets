@@ -141,7 +141,7 @@ export const FloatingDock: React.FC<any> = ({ state, navigation, emitter, naviga
         hitSlop={6}
       >
         <IconComp size={20} color={color} strokeWidth={focused ? 2.2 : 1.7} />
-        <Text style={[s.tabLbl, { color }]} numberOfLines={1}>{t(meta.labelKey)}</Text>
+        <Text style={[s.tabLbl, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{t(meta.labelKey)}</Text>
       </Pressable>
     );
   };
@@ -312,7 +312,7 @@ export const FloatingDock: React.FC<any> = ({ state, navigation, emitter, naviga
               </View>
             )}
             <View style={[s.plusBadge, { backgroundColor: theme.accent, borderColor: theme.canvasTint }]}>
-              <Text style={[s.plusBadgeTxt, { color: theme.textOnAccent }]}>+1</Text>
+              <Text style={[s.plusBadgeTxt, { color: theme.textOnAccent }]} maxFontSizeMultiplier={1.15}>+1</Text>
             </View>
           </View>
         </Pressable>
@@ -333,6 +333,7 @@ const s = StyleSheet.create({
   },
   pickerIsland: {
     width: '100%',
+    maxWidth: 480,
     borderRadius: 22,
     backgroundColor: Palette.surface1,
     borderWidth: 1,
@@ -391,6 +392,7 @@ const s = StyleSheet.create({
   pickerAddTxt: { fontSize: 12, fontWeight: '700' },
   sessionIsland: {
     width: '100%',
+    maxWidth: 480,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -429,6 +431,7 @@ const s = StyleSheet.create({
   doneTxt: { fontSize: 11, fontWeight: '800', color: Palette.textOnAccent },
   dock: {
     width: '100%',
+    maxWidth: 480,
     height: 66,
     borderRadius: 33,
     backgroundColor: '#12151D',

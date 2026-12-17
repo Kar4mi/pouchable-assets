@@ -851,7 +851,7 @@ const OnboardingContent: React.FC = () => {
           >
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setPopupPhase('closed')} />
             <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
               style={s.popupKAV}
               pointerEvents="box-none"
             >
