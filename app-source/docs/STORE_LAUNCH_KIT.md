@@ -77,8 +77,12 @@ Las dos tiendas restringen las apps que **fomentan** el consumo de nicotina. Pou
 
 ### Dentro de la app (ya hecho)
 - Aviso +18 y "no es consejo médico" en el onboarding (`legal.ageNotice`).
-- `LegalModal` con Privacidad, Términos y Aviso de salud, accesible desde Ajustes → Información legal y salud.
-- **Pendiente:** publicar esos mismos textos en una URL pública (GitHub Pages o Notion) para los campos obligatorios de las tiendas.
+- `LegalModal` con Privacidad, Términos y Aviso de salud, accesible desde Ajustes → Información legal y salud y desde `PaywallModal`, con enlace web (`src/config/legal.ts`).
+- **Páginas HTML públicas listas en `docs/legal/`** (`index.html`, `privacy.html`, `terms.html`, `health.html`), sincronizadas en `Kar4mi/pouchable-assets/docs/`:
+  - Privacidad: `https://kar4mi.github.io/pouchable-assets/privacy.html`
+  - Términos: `https://kar4mi.github.io/pouchable-assets/terms.html`
+  - Salud: `https://kar4mi.github.io/pouchable-assets/health.html`
+  - **Solo falta activar GitHub Pages** en `Kar4mi/pouchable-assets` (`Settings → Pages → Branch: main → /docs`).
 
 ---
 
@@ -97,11 +101,11 @@ eas submit --profile production --platform android
 ```
 
 Checklist antes de producción:
-- [ ] Icono 1024×1024 sin transparencia y splash definitivo
-- [ ] `version` en `app.json` (1.0.0)
+- [x] Icono 1024×1024 sin transparencia y splash definitivo
+- [x] `version` en `app.json` (1.0.0)
 - [ ] Productos de compra creados y aprobados
-- [ ] URLs públicas de privacidad y términos
-- [ ] `npx tsc --noEmit` sin errores
+- [ ] Activar GitHub Pages en `/docs` para activar las URLs públicas de privacidad y términos
+- [x] `npx tsc --noEmit` sin errores
 
 ---
 

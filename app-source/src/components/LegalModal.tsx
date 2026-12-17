@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -9,12 +10,13 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HeartPulse, Shield, ScrollText, X } from 'lucide-react-native';
+import { HeartPulse, ExternalLink, Shield, ScrollText, X } from 'lucide-react-native';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { useT } from '../i18n/translations';
 import { Radii, Space } from '../theme/tokens';
 import { hapticSelection } from '../utils/haptics';
 import { useSwipeDownSheet } from '../hooks/useSwipeDownSheet';
+import { LEGAL_URLS } from '../config/legal';
 
 export type LegalTab = 'privacy' | 'terms' | 'health';
 
@@ -215,6 +217,19 @@ export const LegalModal: React.FC<Props> = ({ visible, initialTab = 'privacy', o
                 </View>
               ))}
             </View>
+            <Pressable
+              onPress={() => {
+                hapticSelection();
+                void Linking.openURL(LEGAL_URLS[tab]).catch(() => undefined);
+              }}
+              style={[s.webBtn, { borderColor: theme.hairlineStrong }]}
+              hitSlop={8}
+            >
+              <ExternalLink size={14} color={theme.accent} />
+              <Text style={[s.webBtnTxt, { color: theme.accent }]}>
+                {language === 'es' ? 'Abrir versión web' : 'Open web version'}
+              </Text>
+            </Pressable>
           </ScrollView>
         </Animated.View>
       </View>
@@ -244,4 +259,15 @@ const s = StyleSheet.create({
   secBox: { padding: 14, borderRadius: 16, borderWidth: 1 },
   secHead: { fontSize: 14, fontWeight: '700', marginBottom: 5 },
   secBody: { fontSize: 13, lineHeight: 19 },
+  webBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    marginTop: Space.lg,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  webBtnTxt: { fontSize: 13, fontWeight: '700' },
 });

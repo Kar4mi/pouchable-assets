@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { ProPlanId } from '../config/entitlements';
 
 export interface PurchaseResult {
@@ -11,32 +12,70 @@ export interface PurchaseResult {
 export interface RestoreResult {
   ok: boolean;
   isPro: boolean;
+  planId?: ProPlanId | null;
   message: string;
 }
 
+export interface NativePurchasesAdapter {
+  configure: (apiKey: string) => Promise<void>;
+  purchasePlan: (planId: ProPlanId) => Promise<PurchaseResult>;
+  restore: () => Promise<RestoreResult>;
+  getEntitlement: () => Promise<{ active: boolean; planId: ProPlanId | null } | null>;
+}
+
+let nativeAdapter: NativePurchasesAdapter | null = null;
+let configured = false;
+
 /**
- * RevenueCat-ready purchase adapter.
- * Keeps Expo Go 100% functional without requiring native-only StoreKit/Billing bindings.
- * Before App Store / Play Store release, install `react-native-purchases` in an EAS Dev Build
- * and swap the body below using EXPO_PUBLIC_REVENUECAT_IOS_KEY / ANDROID_KEY.
+ * In an EAS Development / Production build (once `react-native-purchases` is installed),
+ * call `registerNativePurchases(adapter)` before app mount to route billing through StoreKit/Billing.
+ * Keeping this dynamic avoids breaking Metro in Expo Go where `react-native-purchases` is absent.
  */
+export function registerNativePurchases(adapter: NativePurchasesAdapter): void {
+  nativeAdapter = adapter;
+}
+
+function getPlatformApiKey(): string | undefined {
+  return Platform.OS === 'ios'
+    ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY
+    : process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
+}
+
+export async function initPurchases(): Promise<void> {
+  if (configured || !nativeAdapter) return;
+  const apiKey = getPlatformApiKey()?.trim();
+  if (!apiKey) return;
+  try {
+    await nativeAdapter.configure(apiKey);
+    configured = true;
+  } catch {
+    configured = false;
+  }
+}
+
+export async function syncProEntitlement(): Promise<{ active: boolean; planId: ProPlanId | null } | null> {
+  if (!nativeAdapter || !configured) return null;
+  try {
+    return await nativeAdapter.getEntitlement();
+  } catch {
+    return null;
+  }
+}
+
 export async function purchaseProPlan(planId: ProPlanId): Promise<PurchaseResult> {
-  const hasNativeKey = Boolean(
-    process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
-  );
-
-  // Brief realistic latency for tactile UI feedback
-  await new Promise((resolve) => setTimeout(resolve, 350));
-
-  if (hasNativeKey) {
-    // Drop-in hook point for Purchases.purchasePackage(...) in EAS production builds
-    return { ok: true, isPro: true, planId, simulated: false };
+  if (nativeAdapter && configured) {
+    return nativeAdapter.purchasePlan(planId);
   }
 
+  await new Promise((resolve) => setTimeout(resolve, 350));
   return { ok: true, isPro: true, planId, simulated: true };
 }
 
 export async function restoreProPurchases(): Promise<RestoreResult> {
+  if (nativeAdapter && configured) {
+    return nativeAdapter.restore();
+  }
+
   await new Promise((resolve) => setTimeout(resolve, 300));
   return {
     ok: false,

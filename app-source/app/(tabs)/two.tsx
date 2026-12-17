@@ -1118,13 +1118,19 @@ export default function TinsScreen() {
       >
         <View style={s.sheetBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setActiveSheet('none')} />
-          <RNAnimated.View style={[s.finishedSheet, { paddingBottom: Math.max(insets.bottom, Space.lg) }, finishedSheet.sheetAnimatedStyle]}>
+          <RNAnimated.View
+            style={[
+              s.finishedSheet,
+              { backgroundColor: screenTheme.surfaceTint, borderColor: screenTheme.hairlineStrong, paddingBottom: Math.max(insets.bottom, Space.lg) },
+              finishedSheet.sheetAnimatedStyle,
+            ]}
+          >
             <View {...finishedSheet.dragHandlers}>
-              <View style={s.grabber} />
+              <View style={[s.grabber, { backgroundColor: screenTheme.hairlineStrong }]} />
               <View style={s.fullSheetHead}>
-                <Text style={s.fullSheetTitle}>Latas terminadas ({finishedTins.length})</Text>
-                <Pressable onPress={() => setActiveSheet('none')} style={s.closeBtn} hitSlop={8}>
-                  <X size={18} color={Palette.textSecondary} />
+                <Text style={[s.fullSheetTitle, { color: screenTheme.textPrimary }]}>Latas terminadas ({finishedTins.length})</Text>
+                <Pressable onPress={() => setActiveSheet('none')} style={[s.closeBtn, { backgroundColor: screenTheme.surface2 }]} hitSlop={8}>
+                  <X size={18} color={screenTheme.textSecondary} />
                 </Pressable>
               </View>
             </View>
@@ -1139,7 +1145,7 @@ export default function TinsScreen() {
                 const tinImg = resolveTinImage(item.product, { allowRemote: false });
                 const finDate = new Date(item.finishedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
                 return (
-                  <View key={item.id} style={s.tinCard}>
+                  <View key={item.id} style={[s.tinCard, { backgroundColor: screenTheme.surface2, borderColor: screenTheme.hairline }]}>
                     <View style={s.tinTop}>
                       {tinImg ? (
                         <Image source={tinImg} style={s.tinThumb} contentFit="contain" cachePolicy="memory-disk" transition={120} />
@@ -1151,11 +1157,11 @@ export default function TinsScreen() {
                       <View style={{ flex: 1, paddingRight: 10 }}>
                         <View style={s.tinBrandRow}>
                           <View style={[s.dot, { backgroundColor: theme.accent }]} />
-                          <Text style={s.tinBrand}>{item.product.brandName}</Text>
-                          <Text style={s.catMeta}>· {finDate}</Text>
+                          <Text style={[s.tinBrand, { color: screenTheme.textSecondary }]}>{item.product.brandName}</Text>
+                          <Text style={[s.catMeta, { color: screenTheme.textMuted }]}>· {finDate}</Text>
                         </View>
-                        <Text style={s.tinName} numberOfLines={1}>{item.product.name}</Text>
-                        <Text style={[s.tinSpecs, { marginTop: 4 }]}>
+                        <Text style={[s.tinName, { color: screenTheme.textPrimary }]} numberOfLines={1}>{item.product.name}</Text>
+                        <Text style={[s.tinSpecs, { color: screenTheme.textSecondary, marginTop: 4 }]}>
                           {item.pouchesConsumedByUser} tuyas{item.pouchesSharedOrLost > 0 ? ` · ${item.pouchesSharedOrLost} compartidas` : ''} · {item.purchasePrice.toFixed(2)} {currencySymbol}
                         </Text>
                       </View>
@@ -1363,41 +1369,48 @@ export default function TinsScreen() {
       >
         <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setActiveSheet('catalog')} />
-          <RNAnimated.View {...customSheet.dragHandlers} style={[s.sheet, customSheet.sheetAnimatedStyle]}>
+          <RNAnimated.View
+            {...customSheet.dragHandlers}
+            style={[
+              s.sheet,
+              { backgroundColor: screenTheme.surfaceTint, borderColor: screenTheme.hairlineStrong },
+              customSheet.sheetAnimatedStyle,
+            ]}
+          >
             <View style={s.sheetHead}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.sheetEyebrow, { color: screenTheme.accent }]}>Catálogo personal</Text>
-                <Text style={s.sheetTitle}>Nueva lata personalizada</Text>
+                <Text style={[s.sheetTitle, { color: screenTheme.textPrimary }]}>Nueva lata personalizada</Text>
               </View>
-              <Pressable onPress={() => setActiveSheet('catalog')} style={s.closeBtn}>
-                <X size={18} color={Palette.textSecondary} />
+              <Pressable onPress={() => setActiveSheet('catalog')} style={[s.closeBtn, { backgroundColor: screenTheme.surface2 }]}>
+                <X size={18} color={screenTheme.textSecondary} />
               </Pressable>
             </View>
 
             <View style={s.inputGrid}>
               <View style={{ flex: 1 }}>
-                <Text style={s.inputLbl}>Marca</Text>
+                <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Marca</Text>
                 <TextInput
                   value={customBrand}
                   onChangeText={setCustomBrand}
                   placeholder="Ej. ZYN"
-                  placeholderTextColor={Palette.textMuted}
-                  style={s.modalInput}
+                  placeholderTextColor={screenTheme.textMuted}
+                  style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]}
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={s.inputLbl}>Nombre / sabor</Text>
+                <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Nombre / sabor</Text>
                 <TextInput
                   value={customName}
                   onChangeText={setCustomName}
                   placeholder="Ej. Mango Ice"
-                  placeholderTextColor={Palette.textMuted}
-                  style={s.modalInput}
+                  placeholderTextColor={screenTheme.textMuted}
+                  style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]}
                 />
               </View>
             </View>
 
-            <Text style={[s.inputLbl, { marginTop: Space.md }]}>Familia de sabor</Text>
+            <Text style={[s.inputLbl, { color: screenTheme.textSecondary, marginTop: Space.md }]}>Familia de sabor</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {FLAVOR_FAMILIES.map((fam) => {
                 const active = customFlavor === fam;
@@ -1405,15 +1418,19 @@ export default function TinsScreen() {
                   <Pressable
                     key={fam}
                     onPress={() => { hapticSelection(); setCustomFlavor(fam); }}
-                    style={[s.strengthChip, active && { backgroundColor: screenTheme.accentSoft, borderColor: screenTheme.accent }]}
+                    style={[
+                      s.strengthChip,
+                      { backgroundColor: screenTheme.surface2, borderColor: screenTheme.hairline },
+                      active && { backgroundColor: screenTheme.accentSoft, borderColor: screenTheme.accent },
+                    ]}
                   >
-                    <Text style={[s.strengthChipTxt, active && { color: screenTheme.accent }]}>{fam}</Text>
+                    <Text style={[s.strengthChipTxt, { color: active ? screenTheme.accent : screenTheme.textSecondary }]}>{fam}</Text>
                   </Pressable>
                 );
               })}
             </ScrollView>
 
-            <Text style={[s.inputLbl, { marginTop: Space.md }]}>Formato</Text>
+            <Text style={[s.inputLbl, { color: screenTheme.textSecondary, marginTop: Space.md }]}>Formato</Text>
             <View style={s.openModeRow}>
               {FORMAT_OPTIONS.map((opt) => {
                 const active = customFormat === opt.format;
@@ -1421,9 +1438,13 @@ export default function TinsScreen() {
                   <Pressable
                     key={opt.format}
                     onPress={() => { hapticSelection(); setCustomFormat(opt.format); }}
-                    style={[s.openModeBtn, active && { backgroundColor: screenTheme.accentSoft, borderColor: screenTheme.accent }]}
+                    style={[
+                      s.openModeBtn,
+                      { backgroundColor: screenTheme.surface2, borderColor: screenTheme.hairline },
+                      active && { backgroundColor: screenTheme.accentSoft, borderColor: screenTheme.accent },
+                    ]}
                   >
-                    <Text style={[s.openModeTxt, active && { color: screenTheme.accent }]}>{opt.format}</Text>
+                    <Text style={[s.openModeTxt, { color: active ? screenTheme.accent : screenTheme.textSecondary }]}>{opt.format}</Text>
                   </Pressable>
                 );
               })}
@@ -1431,22 +1452,22 @@ export default function TinsScreen() {
 
             <View style={s.inputGrid}>
               <View style={{ flex: 1 }}>
-                <Text style={s.inputLbl}>mg / bolsa</Text>
-                <TextInput value={customMg} onChangeText={setCustomMg} keyboardType="decimal-pad" style={s.modalInput} />
+                <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>mg / bolsa</Text>
+                <TextInput value={customMg} onChangeText={setCustomMg} keyboardType="decimal-pad" style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={s.inputLbl}>Bolsas</Text>
-                <TextInput value={customCount} onChangeText={setCustomCount} keyboardType="number-pad" style={s.modalInput} />
+                <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Bolsas</Text>
+                <TextInput value={customCount} onChangeText={setCustomCount} keyboardType="number-pad" style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={s.inputLbl}>Precio ({currencySymbol})</Text>
-                <TextInput value={customPrice} onChangeText={setCustomPrice} keyboardType="decimal-pad" style={s.modalInput} />
+                <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Precio ({currencySymbol})</Text>
+                <TextInput value={customPrice} onChangeText={setCustomPrice} keyboardType="decimal-pad" style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]} />
               </View>
             </View>
 
             <Pressable onPress={confirmCustomProduct} style={[s.confirmBtn, { backgroundColor: screenTheme.accent }]}>
-              <Plus size={18} color={Palette.textOnAccent} strokeWidth={2.5} />
-              <Text style={s.confirmTxt}>Guardar y abrir lata</Text>
+              <Plus size={18} color={screenTheme.textOnAccent} strokeWidth={2.5} />
+              <Text style={[s.confirmTxt, { color: screenTheme.textOnAccent }]}>Guardar y abrir lata</Text>
             </Pressable>
           </RNAnimated.View>
         </KeyboardAvoidingView>
@@ -1474,57 +1495,64 @@ export default function TinsScreen() {
             const editTheme = resolveBrandTheme(editingTin.product);
             const editImg = resolveTinImage(editingTin.product, { allowRemote: true });
             return (
-              <RNAnimated.View {...editTinSheet.dragHandlers} style={[s.sheet, editTinSheet.sheetAnimatedStyle]}>
+              <RNAnimated.View
+                {...editTinSheet.dragHandlers}
+                style={[
+                  s.sheet,
+                  { backgroundColor: screenTheme.surfaceTint, borderColor: screenTheme.hairlineStrong },
+                  editTinSheet.sheetAnimatedStyle,
+                ]}
+              >
                 <View style={s.sheetHead}>
                   {editImg && <Image source={editImg} style={s.modalThumb} contentFit="contain" cachePolicy="memory-disk" transition={120} />}
                   <View style={{ flex: 1 }}>
                     <Text style={[s.sheetEyebrow, { color: editTheme.accent }]}>{editingTin.product.brandName}</Text>
-                    <Text style={s.sheetTitle}>{editingTin.product.name}</Text>
+                    <Text style={[s.sheetTitle, { color: screenTheme.textPrimary }]}>{editingTin.product.name}</Text>
                   </View>
                   <Pressable
                     onPress={() => {
                       setEditingTin(null);
                       setActiveSheet('none');
                     }}
-                    style={s.closeBtn}
+                    style={[s.closeBtn, { backgroundColor: screenTheme.surface2 }]}
                   >
-                    <X size={18} color={Palette.textSecondary} />
+                    <X size={18} color={screenTheme.textSecondary} />
                   </Pressable>
                 </View>
 
                 <View style={s.inputGrid}>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.inputLbl}>Bolsas restantes</Text>
+                    <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Bolsas restantes</Text>
                     <TextInput
                       value={editRemInput}
                       onChangeText={setEditRemInput}
                       keyboardType="number-pad"
-                      style={s.modalInput}
+                      style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.inputLbl}>Capacidad total</Text>
+                    <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Capacidad total</Text>
                     <TextInput
                       value={editTotalInput}
                       onChangeText={setEditTotalInput}
                       keyboardType="number-pad"
-                      style={s.modalInput}
+                      style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.inputLbl}>Precio ({currencySymbol})</Text>
+                    <Text style={[s.inputLbl, { color: screenTheme.textSecondary }]}>Precio ({currencySymbol})</Text>
                     <TextInput
                       value={editPriceInput}
                       onChangeText={setEditPriceInput}
                       keyboardType="decimal-pad"
-                      style={s.modalInput}
+                      style={[s.modalInput, { backgroundColor: screenTheme.surface2, color: screenTheme.textPrimary, borderColor: screenTheme.hairline }]}
                     />
                   </View>
                 </View>
 
                 <Pressable onPress={confirmEditTin} style={[s.confirmBtn, { backgroundColor: editTheme.accent }]}>
-                  <Check size={18} color={Palette.textOnAccent} strokeWidth={2.5} />
-                  <Text style={s.confirmTxt}>Guardar cambios</Text>
+                  <Check size={18} color={editTheme.textOnAccent} strokeWidth={2.5} />
+                  <Text style={[s.confirmTxt, { color: editTheme.textOnAccent }]}>Guardar cambios</Text>
                 </Pressable>
               </RNAnimated.View>
             );
