@@ -12,12 +12,11 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Image } from 'expo-image';
 import { Check, Lock, Palette as PaletteIcon, Search, Sparkles, X } from 'lucide-react-native';
 import { CATALOG_BRANDS, getIconicProductForBrand, Product } from '../data/catalog';
 import { isFreeSimplePreset, ProFeatureKey } from '../config/entitlements';
 import { getSubBrandsForBrand } from '../data/subBrands';
-import { resolveTinImage } from '../data/tinImages';
+import { CanArtwork } from './CanArtwork';
 import {
   FLAVOR_SWATCHES,
   resolveAppTheme,
@@ -324,7 +323,6 @@ export const ThemeStudioModal: React.FC<Props> = ({
                 <View style={{ gap: 8 }}>
                   {brandList.map((item) => {
                     const isSelectedBrand = preference.brandName === item.brand;
-                    const img = item.iconic ? resolveTinImage(item.iconic, { allowRemote: false }) : null;
                     const currentPalette = isSelectedBrand
                       ? resolveBrandPalette(item.brand, preference.subBrand)
                       : item.palette;
@@ -357,8 +355,8 @@ export const ThemeStudioModal: React.FC<Props> = ({
                           }}
                           style={s.brandItemRow}
                         >
-                          {img ? (
-                            <Image source={img} style={s.brandThumb} contentFit="contain" cachePolicy="memory-disk" />
+                          {item.iconic ? (
+                            <CanArtwork product={item.iconic} size={34} />
                           ) : (
                             <View style={[s.brandFallback, { backgroundColor: previewTheme.surface3, borderColor: item.palette.accent }]}>
                               <PaletteIcon size={14} color={item.palette.accent} />

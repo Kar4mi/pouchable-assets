@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Palette, Radii, Space } from '../theme/tokens';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { ActiveTin } from '../store/usePouchStore';
-import { resolveTinImage } from '../data/tinImages';
+import { CanArtwork } from './CanArtwork';
 import { hapticImpact, hapticSelection } from '../utils/haptics';
 
 interface Props {
@@ -22,7 +21,6 @@ export const TopDownTin: React.FC<Props> = ({
   tin, isSelected, discreetMode, unitDisplay, onSelect, onLongPress,
 }) => {
   const theme = useAppTheme();
-  const [imgError, setImgError] = useState(false);
   const size = 56;
   const strokeWidth = 3.5;
   const radius = (size - strokeWidth) / 2;
@@ -30,7 +28,6 @@ export const TopDownTin: React.FC<Props> = ({
   const ratio = Math.max(0, Math.min(1, tin.remainingPouches / tin.totalPouches));
   const strokeDashoffset = circumference * (1 - ratio);
 
-  const imageSource = !discreetMode && !imgError ? resolveTinImage(tin.product) : null;
   const strengthLabel = unitDisplay === 'mgGram'
     ? `${tin.product.mgPerGram} mg/g`
     : `${tin.product.mgPerPouch} mg`;
@@ -80,30 +77,12 @@ export const TopDownTin: React.FC<Props> = ({
           />
         </Svg>
 
-        {imageSource ? (
-          <View style={styles.photoCenter}>
-            <Image
-              source={imageSource}
-              style={styles.tinPhoto}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              transition={120}
-              onError={() => setImgError(true)}
-            />
-            <View style={[styles.countPill, { backgroundColor: theme.surface3 }]}>
-              <Text style={[styles.countPillTxt, { color: theme.textPrimary }]}>{tin.remainingPouches}</Text>
-            </View>
+        <View style={styles.photoCenter}>
+          <CanArtwork product={tin.product} size={44} discreetMode={discreetMode} />
+          <View style={[styles.countPill, { backgroundColor: theme.surface3 }]}>
+            <Text style={[styles.countPillTxt, { color: theme.textPrimary }]}>{tin.remainingPouches}</Text>
           </View>
-        ) : (
-          <View style={styles.lidCenter}>
-            <Text style={[styles.lidBrand, { color: tin.accentHex }]} numberOfLines={1}>
-              {discreetMode ? 'LATA' : tin.product.brandName.slice(0, 5).toUpperCase()}
-            </Text>
-            <Text style={[styles.lidCount, { color: theme.textPrimary }]}>
-              {tin.remainingPouches}/{tin.totalPouches}
-            </Text>
-          </View>
-        )}
+        </View>
       </View>
 
       <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>

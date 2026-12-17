@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -8,7 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { BarChart3, Check, Disc, Flame, Plus, Settings, Timer, X } from 'lucide-react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { usePouchStore } from '../store/usePouchStore';
-import { resolveTinImage } from '../data/tinImages';
+import { CanArtwork } from './CanArtwork';
 import { resolveBrandTheme } from '../theme/brandThemes';
 import { Palette, Radii, Space } from '../theme/tokens';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -56,7 +55,6 @@ export const FloatingDock: React.FC<any> = ({ state, navigation, emitter, naviga
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const selectedTin = activeTins.find((t) => t.id === selectedTinId) ?? activeTins[0] ?? null;
-  const tinImage = selectedTin && !discreetMode ? resolveTinImage(selectedTin.product) : null;
 
   useEffect(() => {
     if (!activeSession) {
@@ -169,7 +167,6 @@ export const FloatingDock: React.FC<any> = ({ state, navigation, emitter, naviga
             {activeTins.map((tin) => {
               const active = tin.id === selectedTin?.id;
               const tTheme = resolveBrandTheme(tin.product, discreetMode);
-              const img = !discreetMode ? resolveTinImage(tin.product) : null;
               return (
                 <Pressable
                   key={tin.id}
@@ -184,7 +181,7 @@ export const FloatingDock: React.FC<any> = ({ state, navigation, emitter, naviga
                     active && { borderColor: tTheme.accent, backgroundColor: tTheme.accentSoft },
                   ]}
                 >
-                  {img && <Image source={img} style={s.pickerImg} contentFit="contain" cachePolicy="memory-disk" transition={120} />}
+                  <CanArtwork product={tin.product} size={28} discreetMode={discreetMode} />
                   <View style={{ maxWidth: 110 }}>
                     <Text style={[s.pickerBrand, { color: tTheme.accent }]} numberOfLines={1}>
                       {discreetMode ? 'LATA' : tin.product.brandName}
@@ -304,8 +301,8 @@ export const FloatingDock: React.FC<any> = ({ state, navigation, emitter, naviga
           </Svg>
 
           <View style={s.centerInner}>
-            {tinImage ? (
-              <Image source={tinImage} style={s.centerTinImg} contentFit="contain" cachePolicy="memory-disk" transition={120} />
+            {selectedTin ? (
+              <CanArtwork product={selectedTin.product} size={42} discreetMode={discreetMode} />
             ) : (
               <View style={[s.centerPlusFallback, { backgroundColor: theme.accent }]}>
                 <Plus size={20} color={theme.textOnAccent} strokeWidth={2.6} />

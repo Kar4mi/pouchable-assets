@@ -65,7 +65,7 @@ Ahora mismo `src/utils/purchases.ts` es un adaptador simulado para que **Expo Go
 Las dos tiendas restringen las apps que **fomentan** el consumo de nicotina. Pouchable tiene que presentarse siempre como una **herramienta de control y reducción**:
 - Sin enlaces de compra, tiendas ni afiliados de marcas.
 - Las fichas y capturas tienen que hablar de "controlar", "reducir", "conocer tu consumo" y nunca de "descubrir sabores" ni "comprar".
-- Las imágenes de latas sirven solo para identificar el producto.
+- Las imágenes de las 805 latas se generan con arte vectorial propio (`src/components/CanArtwork.tsx` + `src/data/canDesigns.ts`), sin logos ni fotos comerciales de terceros, con renderizado instantáneo offline y seguro frente a las normas 5.2.1 y 1.4.3 de App Store.
 
 ### App Store
 - **Clasificación por edad:** la más alta disponible (18+), marcando "Alcohol, tabaco o drogas: frecuente/intenso".

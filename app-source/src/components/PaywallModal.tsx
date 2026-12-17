@@ -37,7 +37,7 @@ interface Props {
 
 const BENEFITS_ES = [
   { icon: Crown, title: 'Latas y marcas ilimitadas', sub: 'Abre todas las latas y marcas del catálogo sin topes.' },
-  { icon: PaletteIcon, title: 'Skins reales por lata y sabor', sub: 'PABLO Exclusive, Gold, VELO, CUBA, modo OLED puro y más.' },
+  { icon: PaletteIcon, title: 'Paletas por lata y sabor', sub: 'Paletas completas de 3 colores inspiradas en tu lata y sabor, modo OLED puro y más.' },
   { icon: TrendingDown, title: 'Plan de reducción guiado', sub: 'Baja tu dosis semanalmente de forma progresiva y automática.' },
   { icon: Sparkles, title: 'Disparadores y horas pico', sub: 'Detecta qué situaciones y franjas disparan tu consumo.' },
   { icon: ShieldCheck, title: 'Modo discreto + CSV y Backup', sub: 'Oculta marcas, exporta en CSV y restaura copias JSON.' },
@@ -45,7 +45,7 @@ const BENEFITS_ES = [
 
 const BENEFITS_EN = [
   { icon: Crown, title: 'Unlimited tins & brands', sub: 'Open as many tins and download every brand in the catalog.' },
-  { icon: PaletteIcon, title: 'Authentic 3-color can skins', sub: 'PABLO Exclusive, Gold, VELO, CUBA, pure OLED and flavor tints.' },
+  { icon: PaletteIcon, title: '3-color can-inspired themes', sub: 'Full 3-color palettes inspired by your tin & flavor, pure OLED mode and more.' },
   { icon: TrendingDown, title: 'Guided tapering plans', sub: 'Automatically step down your daily nicotine target week by week.' },
   { icon: Sparkles, title: 'Trigger & peak hour analytics', sub: 'See which habits and hours drive your pouch consumption.' },
   { icon: ShieldCheck, title: 'Discreet mode + CSV & JSON restore', sub: 'Hide brand names, export CSV sheets and restore backups.' },

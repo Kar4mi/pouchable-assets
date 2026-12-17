@@ -108,7 +108,7 @@ function getContrastOnAccent(accentHex: string): string {
   return lum > 152 ? '#07100D' : '#FFFFFF';
 }
 
-function resolveFlavorColor(product?: Product | null): string | null {
+export function resolveFlavorColor(product?: Product | null): string | null {
   if (!product) return null;
   const text = `${product.name} ${product.flavorFamily}`.toLowerCase();
 

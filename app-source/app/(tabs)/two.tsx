@@ -21,7 +21,6 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -50,7 +49,7 @@ import {
   Product,
 } from '../../src/data/catalog';
 import { getProductSubBrand, getSubBrandsForBrand } from '../../src/data/subBrands';
-import { downloadTinImage, resolveTinImage } from '../../src/data/tinImages';
+import { CanArtwork } from '../../src/components/CanArtwork';
 import { ActiveTin, usePouchStore } from '../../src/store/usePouchStore';
 import { BrandTheme, resolveBrandPalette, resolveBrandTheme } from '../../src/theme/brandThemes';
 import { Palette, Radii, Space } from '../../src/theme/tokens';
@@ -78,7 +77,6 @@ const CatalogTile = React.memo<{
   appTheme: BrandTheme;
   onPress: (product: Product) => void;
 }>(({ item: p, currencySymbol, appTheme, onPress }) => {
-  const imgSrc = resolveTinImage(p, { allowRemote: false });
   const theme = resolveBrandTheme(p, false, appTheme.atmosphere);
   const scale = useSharedValue(1);
   const cardAnimStyle = useAnimatedStyle(() => ({
@@ -106,19 +104,7 @@ const CatalogTile = React.memo<{
 
         <View style={s.catStage}>
           <View style={[s.catStageHalo, { backgroundColor: theme.accentSoft }]} />
-          {imgSrc ? (
-            <Image
-              source={imgSrc}
-              style={s.catTileImg}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              transition={120}
-            />
-          ) : (
-            <View style={[s.catDisk, { backgroundColor: appTheme.surface3, borderColor: theme.accent, marginRight: 0 }]}>
-              <Text style={[s.catDiskTxt, { color: theme.accent }]}>{p.brandName.slice(0, 4)}</Text>
-            </View>
-          )}
+          <CanArtwork product={p} size={52} />
         </View>
 
         <Text style={[s.catTileName, { color: appTheme.textPrimary }]} numberOfLines={2}>
@@ -372,7 +358,6 @@ export default function TinsScreen() {
           modalProduct.defaultPouchCount,
           Math.max(1, parseInt(remainingInput, 10) || modalProduct.defaultPouchCount)
         );
-    downloadTinImage(modalProduct.id, modalProduct.imageUrl);
     openTin({ product: modalProduct, price, initialRemaining: rem });
     hapticNotify(Haptics.NotificationFeedbackType.Success);
     setModalProduct(null);
@@ -465,7 +450,6 @@ export default function TinsScreen() {
           {brandChipsData.map(({ brand, count, iconicProduct }) => {
             const active = selectedBrand === brand;
             const bTheme = resolveBrandTheme(iconicProduct, false, screenTheme.atmosphere);
-            const bImg = iconicProduct ? resolveTinImage(iconicProduct, { allowRemote: false }) : null;
             return (
               <Pressable
                 key={brand}
@@ -483,14 +467,8 @@ export default function TinsScreen() {
                   },
                 ]}
               >
-                {bImg ? (
-                  <Image
-                    source={bImg}
-                    style={s.brandCardImg}
-                    contentFit="contain"
-                    cachePolicy="memory-disk"
-                    transition={100}
-                  />
+                {iconicProduct ? (
+                  <CanArtwork product={iconicProduct} size={24} />
                 ) : (
                   <View style={[s.brandAllIcon, { backgroundColor: screenTheme.surface3, borderWidth: 1, borderColor: bTheme.accentBorder }]}>
                     <Text style={[s.brandCardFallback, { color: bTheme.accent }]}>
@@ -626,7 +604,6 @@ export default function TinsScreen() {
 
   const dockTopOffset = Math.max(insets.bottom, 10) + 66 + (activeSession ? 44 : 0) + 12;
   const modalTheme = resolveBrandTheme(modalProduct);
-  const modalImg = modalProduct ? resolveTinImage(modalProduct, { allowRemote: true }) : null;
 
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: screenTheme.canvasTint }]} edges={['top']}>
@@ -675,7 +652,6 @@ export default function TinsScreen() {
                 const isSelected = tin.id === selectedTinId;
                 const isLowStock = lowStockThreshold > 0 && tin.remainingPouches <= lowStockThreshold;
                 const ratio = Math.max(0, Math.min(1, tin.remainingPouches / Math.max(1, tin.totalPouches)));
-                const tinImg = resolveTinImage(tin.product, { allowRemote: true });
                 const tinTheme = resolveBrandTheme(tin.product, false, screenTheme.atmosphere);
                 return (
                   <Pressable
@@ -691,15 +667,9 @@ export default function TinsScreen() {
                     ]}
                   >
                     <View style={s.tinTop}>
-                      {tinImg ? (
-                        <Image source={tinImg} style={s.tinThumb} contentFit="contain" cachePolicy="memory-disk" transition={120} />
-                      ) : (
-                        <View style={[s.tinDisk, { backgroundColor: screenTheme.surface2, borderColor: tinTheme.accent }]}>
-                          <Text style={[s.catDiskTxt, { color: tinTheme.accent }]}>
-                            {tin.product.brandName.slice(0, 4)}
-                          </Text>
-                        </View>
-                      )}
+                      <View style={{ marginRight: 12 }}>
+                        <CanArtwork product={tin.product} size={48} />
+                      </View>
                       <View style={{ flex: 1, paddingRight: 12 }}>
                         <View style={s.tinBrandRow}>
                           <View style={[s.dot, { backgroundColor: tinTheme.accent }]} />
@@ -1142,18 +1112,13 @@ export default function TinsScreen() {
             >
               {finishedTins.map((item) => {
                 const theme = resolveBrandTheme(item.product);
-                const tinImg = resolveTinImage(item.product, { allowRemote: false });
                 const finDate = new Date(item.finishedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
                 return (
                   <View key={item.id} style={[s.tinCard, { backgroundColor: screenTheme.surface2, borderColor: screenTheme.hairline }]}>
                     <View style={s.tinTop}>
-                      {tinImg ? (
-                        <Image source={tinImg} style={s.tinThumb} contentFit="contain" cachePolicy="memory-disk" transition={120} />
-                      ) : (
-                        <View style={[s.tinDisk, { borderColor: theme.accent }]}>
-                          <Text style={[s.catDiskTxt, { color: theme.accent }]}>{item.product.brandName.slice(0, 4)}</Text>
-                        </View>
-                      )}
+                      <View style={{ marginRight: 12 }}>
+                        <CanArtwork product={item.product} size={44} />
+                      </View>
                       <View style={{ flex: 1, paddingRight: 10 }}>
                         <View style={s.tinBrandRow}>
                           <View style={[s.dot, { backgroundColor: theme.accent }]} />
@@ -1256,13 +1221,9 @@ export default function TinsScreen() {
 
             <View style={s.openHero}>
               <View style={[s.openHeroHalo, { backgroundColor: modalTheme.accentSoft, borderColor: modalTheme.accentBorder }]}>
-                {modalImg ? (
-                  <Image source={modalImg} style={s.openHeroImg} contentFit="contain" cachePolicy="memory-disk" transition={120} />
-                ) : (
-                  <Text style={[s.catDiskTxt, { color: modalTheme.accent, fontSize: 14 }]}>
-                    {modalProduct?.brandName.slice(0, 4)}
-                  </Text>
-                )}
+                {modalProduct ? (
+                  <CanArtwork product={modalProduct} size={88} />
+                ) : null}
               </View>
               <Text style={[s.sheetEyebrow, { color: modalTheme.accent, marginTop: 12 }]}>
                 {modalProduct?.brandName}
@@ -1493,7 +1454,6 @@ export default function TinsScreen() {
           />
           {editingTin && (() => {
             const editTheme = resolveBrandTheme(editingTin.product);
-            const editImg = resolveTinImage(editingTin.product, { allowRemote: true });
             return (
               <RNAnimated.View
                 {...editTinSheet.dragHandlers}
@@ -1504,7 +1464,7 @@ export default function TinsScreen() {
                 ]}
               >
                 <View style={s.sheetHead}>
-                  {editImg && <Image source={editImg} style={s.modalThumb} contentFit="contain" cachePolicy="memory-disk" transition={120} />}
+                  <CanArtwork product={editingTin.product} size={44} />
                   <View style={{ flex: 1 }}>
                     <Text style={[s.sheetEyebrow, { color: editTheme.accent }]}>{editingTin.product.brandName}</Text>
                     <Text style={[s.sheetTitle, { color: screenTheme.textPrimary }]}>{editingTin.product.name}</Text>

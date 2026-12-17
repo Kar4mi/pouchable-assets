@@ -28,7 +28,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import {
   ArrowLeft,
@@ -48,7 +47,7 @@ import {
   INITIAL_CATALOG,
   Product,
 } from '../data/catalog';
-import { downloadTinImage, resolveTinImage } from '../data/tinImages';
+import { CanArtwork } from './CanArtwork';
 import { usePouchStore } from '../store/usePouchStore';
 import { resolveBrandTheme } from '../theme/brandThemes';
 import { Palette, Radii, Space } from '../theme/tokens';
@@ -88,7 +87,6 @@ const ShowcaseTin: React.FC<ShowcaseTinProps> = ({
 }) => {
   const floatY = useSharedValue(0);
   const theme = resolveBrandTheme(product);
-  const src = product ? resolveTinImage(product, { allowRemote: false }) : null;
 
   useEffect(() => {
     floatY.value = withRepeat(
@@ -123,17 +121,11 @@ const ShowcaseTin: React.FC<ShowcaseTinProps> = ({
         animStyle,
       ]}
     >
-      {src ? (
-        <Image
-          source={src}
-          style={{ width: size - 4, height: size - 4 }}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          transition={150}
-        />
+      {product ? (
+        <CanArtwork product={product} size={Math.round(size * 0.88)} />
       ) : (
         <Text style={[s.showcaseFallback, { color: theme.accent }]}>
-          {product?.brandName.slice(0, 4).toUpperCase() ?? 'TIN'}
+          TIN
         </Text>
       )}
     </Animated.View>
@@ -150,7 +142,6 @@ interface BrandTileProps {
 
 const BrandTile = React.memo<BrandTileProps>(({ brand, count, product, selected, onToggle }) => {
   const theme = resolveBrandTheme(product);
-  const imgSrc = product ? resolveTinImage(product, { allowRemote: false }) : null;
   const animLen = useSharedValue(selected ? RING_CIRC : 0);
   const scale = useSharedValue(1);
   const [animating, setAnimating] = useState(false);
@@ -215,14 +206,8 @@ const BrandTile = React.memo<BrandTileProps>(({ brand, count, product, selected,
           </Svg>
 
           <View style={s.ringCenter}>
-            {imgSrc ? (
-              <Image
-                source={imgSrc}
-                style={s.brandTinImg}
-                contentFit="contain"
-                cachePolicy="memory-disk"
-                transition={120}
-              />
+            {product ? (
+              <CanArtwork product={product} size={52} />
             ) : (
               <Text style={[s.brandFallbackTxt, { color: theme.accent }]} numberOfLines={1}>
                 {brand.slice(0, 4).toUpperCase()}
@@ -256,7 +241,6 @@ interface TinPickerRowProps {
 
 const TinPickerRow = React.memo<TinPickerRowProps>(({ product, picked, onToggle }) => {
   const theme = resolveBrandTheme(product);
-  const imgSrc = resolveTinImage(product, { allowRemote: picked });
   const animLen = useSharedValue(picked ? ROW_RING_CIRC : 0);
 
   useEffect(() => {
@@ -301,19 +285,7 @@ const TinPickerRow = React.memo<TinPickerRowProps>(({ product, picked, onToggle 
           />
         </Svg>
         <View style={s.rowRingCenter}>
-          {imgSrc ? (
-            <Image
-              source={imgSrc}
-              style={{ width: 38, height: 38 }}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              transition={120}
-            />
-          ) : (
-            <Text style={[s.brandFallbackTxt, { color: theme.accent }]}>
-              {product.brandName.slice(0, 4)}
-            </Text>
-          )}
+          <CanArtwork product={product} size={38} />
         </View>
       </View>
 
@@ -447,14 +419,11 @@ const OnboardingContent: React.FC = () => {
   }, [sourceCatalog, selectedBrands, activeTinBrand, tinSearch]);
 
   const handleToggleBrand = useCallback(
-    (brand: string, iconicProduct?: Product) => {
+    (brand: string, _iconicProduct?: Product) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setSelectedBrands((prev) => {
         if (prev.includes(brand)) {
           return prev.filter((b) => b !== brand);
-        }
-        if (iconicProduct) {
-          downloadTinImage(iconicProduct.id, iconicProduct.imageUrl);
         }
         return [...prev, brand];
       });
@@ -469,7 +438,6 @@ const OnboardingContent: React.FC = () => {
         if (prev.some((p) => p.id === product.id)) {
           return prev.filter((p) => p.id !== product.id);
         }
-        downloadTinImage(product.id, product.imageUrl);
         return [...prev, product];
       });
     },

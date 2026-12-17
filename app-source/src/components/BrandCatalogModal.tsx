@@ -18,12 +18,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Check, Download, Search, Trash2, X } from 'lucide-react-native';
 import { CATALOG_BRANDS, getIconicProductForBrand, Product } from '../data/catalog';
-import { downloadTinImage, resolveTinImage } from '../data/tinImages';
+import { CanArtwork } from './CanArtwork';
 import { resolveBrandTheme } from '../theme/brandThemes';
 import { Palette, Radii, Space } from '../theme/tokens';
 import { FREE_LIMITS, ProFeatureKey } from '../config/entitlements';
@@ -71,7 +70,6 @@ const BrandCatalogTile = React.memo<TileProps>(({
   onRemoveBrand,
 }) => {
   const theme = resolveBrandTheme(product);
-  const imgSrc = product ? resolveTinImage(product, { allowRemote: false }) : null;
 
   const animLen = useSharedValue(downloaded ? RING_CIRC : 0);
   const scale = useSharedValue(1);
@@ -124,9 +122,6 @@ const BrandCatalogTile = React.memo<TileProps>(({
 
     hapticImpact(Haptics.ImpactFeedbackStyle.Medium);
     setDownloading(true);
-    if (product) {
-      downloadTinImage(product.id, product.imageUrl);
-    }
 
     animLen.value = 0;
     animLen.value = withTiming(RING_CIRC, {
@@ -183,14 +178,8 @@ const BrandCatalogTile = React.memo<TileProps>(({
           </Svg>
 
           <View style={s.ringCenter}>
-            {imgSrc ? (
-              <Image
-                source={imgSrc}
-                style={s.tinImg}
-                contentFit="contain"
-                cachePolicy="memory-disk"
-                transition={120}
-              />
+            {product ? (
+              <CanArtwork product={product} size={62} />
             ) : (
               <Text style={[s.fallbackTxt, { color: theme.accent }]} numberOfLines={1}>
                 {brand.slice(0, 4).toUpperCase()}
