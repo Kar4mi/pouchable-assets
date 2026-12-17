@@ -24,6 +24,10 @@ La fuente de verdad está en `src/config/entitlements.ts` (`FREE_LIMITS`, `ProFe
 
 > Regla de oro: **nunca bloquear el registro básico**. El usuario gratis tiene que poder usar la app a diario sin fricción; Pro mejora, no desbloquea lo esencial.
 
+Guías complementarias listas para usar:
+- [Textos finales de App Store y Google Play](STORE_LISTING_COPY.md)
+- [Integración exacta de RevenueCat y EAS Build](REVENUECAT_SETUP.md)
+
 ### Precios recomendados
 
 | Plan | Precio | Notas |
@@ -82,7 +86,7 @@ Las dos tiendas restringen las apps que **fomentan** el consumo de nicotina. Pou
   - Privacidad: `https://kar4mi.github.io/pouchable-assets/privacy.html`
   - Términos: `https://kar4mi.github.io/pouchable-assets/terms.html`
   - Salud: `https://kar4mi.github.io/pouchable-assets/health.html`
-  - **Solo falta activar GitHub Pages** en `Kar4mi/pouchable-assets` (`Settings → Pages → Branch: main → /docs`).
+  - **GitHub Pages activado** por el usuario en `Kar4mi/pouchable-assets` (`main` → `/docs`).
 
 ---
 
@@ -104,8 +108,9 @@ Checklist antes de producción:
 - [x] Icono 1024×1024 sin transparencia y splash definitivo
 - [x] `version` en `app.json` (1.0.0)
 - [ ] Productos de compra creados y aprobados
-- [ ] Activar GitHub Pages en `/docs` para activar las URLs públicas de privacidad y términos
+- [x] GitHub Pages activado en `/docs` (URLs públicas de privacidad y términos listas)
 - [x] `npx tsc --noEmit` sin errores
+- [x] `npx expo-doctor` 20/20 checks
 
 ---
 
